@@ -159,3 +159,11 @@ test('hand-off: colleague jobs say so in the pill', () => {
   assert.equal(C.statusText({ status: 'Done', statusKey: 'done', colleague: true }), 'Done · hand off');
   assert.equal(C.statusText({ status: 'Need to contact', statusKey: 'new', colleague: true }), 'Handed off');
   assert.equal(C.statusText({ status: 'Lost', statusKey: 'lost', colleague: true }), 'Lost'); });
+
+test('trips: line, job miles, who can add a trip', () => {
+  assert.equal(C.tripsLine([{ date: '2026-11-28', miles: 18.6 }, { date: '2026-12-02', miles: 18.6 }]), '2 trips · 37.2 mi');
+  assert.equal(C.tripsLine([{ miles: 10 }]), '1 trip · 10 mi'); assert.equal(C.tripsLine([]), ''); assert.equal(C.tripsLine(undefined), '');
+  assert.equal(C.jobMilesLine({ miles: 55.8 }), '55.8 mi driven'); assert.equal(C.jobMilesLine({ miles: 0 }), ''); assert.equal(C.jobMilesLine({}), '');
+  assert.ok(C.canTrip({ address: 'x', statusKey: 'done' })); assert.ok(C.canTrip({ address: 'x', statusKey: 'new' }));
+  assert.ok(!C.canTrip({ address: '', statusKey: 'new' })); assert.ok(!C.canTrip({ address: 'x', colleague: true })); assert.ok(!C.canTrip({ address: 'x', statusKey: 'lost' })); assert.ok(!C.canTrip(null));
+});

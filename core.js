@@ -143,6 +143,10 @@
 
   // ---------- hand-off: лид отдан коллеге (Дима 2026-11-20) ----------
   /** Hand-off is offered unless the lead is lost/spam or you were paid for it yourself. A colleague lead can be opened again to set the name or the job amount. Pure. */
+  /** Trips to the customer (bot v316, «+ Trip»): «2 trips · 37.2 mi» */
+  C.tripsLine = function (trips) { trips = trips || []; if (!trips.length) return ''; var mi = trips.reduce(function (a, t) { return a + (Number(t.miles) || 0); }, 0); return trips.length + (trips.length === 1 ? ' trip' : ' trips') + ' · ' + C.fmtMiles(mi); };
+  C.jobMilesLine = function (j) { return j && Number(j.miles) > 0 ? C.fmtMiles(j.miles) + ' driven' : ''; };
+  C.canTrip = function (L) { return !!L && !!L.address && !L.colleague && !/^(lost|spam)$/.test(L.statusKey); };
   C.canHandoff = function (L) { return !!L && !/^(lost|spam)$/.test(L.statusKey) && (!!L.colleague || !(Number(L.usd) > 0)); };
   C.handoffWho = function (chip, typed) { return String(typed || '').trim() || String(chip || '').trim(); };
 
