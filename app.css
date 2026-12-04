@@ -33,6 +33,9 @@ button:disabled { opacity: .5; }
 .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
 .tabs button { flex: 1; min-height: 38px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; color: var(--muted); }
 .tabs button.on { color: var(--ink); border-color: var(--green); }
+.tabs button.tsearch { flex: 0 0 48px; }
+.searchbox { margin-bottom: 10px; }
+.searchbox input { width: 100%; min-height: 42px; box-sizing: border-box; font-size: 16px; }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .list li { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 10px 12px; cursor: pointer; }

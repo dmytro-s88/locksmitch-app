@@ -7,7 +7,7 @@
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 
-  let state = { key: store.get('lm_key', ''), view: 'login', filter: 'open', day: '', leads: {}, lead: null, offline: false, busy: false, pending: {}, prev: {}, sheet: false };
+  let state = { key: store.get('lm_key', ''), view: 'login', filter: 'open', day: '', q: '', leads: {}, lead: null, offline: false, busy: false, pending: {}, prev: {}, sheet: false };
   ['open', 'today', 'done'].forEach(f => { const c = store.get('lm_leads_' + f, null); if (c) state.leads[f] = c; });
   state.view = state.key ? 'leads' : 'login';
 
@@ -52,17 +52,21 @@
     if (state.view === 'money') renderMoney();
   }
 
+  /** Ключ списка: день у Today, запрос у Search */
+  function keyFor(f) { return C.leadsKey(f, f === 'today' ? state.day : f === 'search' ? state.q : ''); }
   function renderLeads() {
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.filter === state.filter));
     const days = C.dayOptions(Date.now()), dayOpt = days.find(d => d.ymd === state.day);
     if (state.day && !dayOpt) state.day = '';   // выбранный день ушёл из недели (приложение открыто с вчера)
     document.querySelector('#tabs button[data-filter="today"]').textContent = (dayOpt ? dayOpt.label : 'Today') + (state.filter === 'today' ? ' \u25BE' : '');
-    const box = state.leads[C.leadsKey(state.filter, state.day)], leads = box ? box.leads : [];
+    const isS = state.filter === 'search', sq = C.searchQuery(state.q); $('searchBox').hidden = !isS;
+    const box = state.leads[keyFor(state.filter)], leads = isS && !sq ? [] : box ? box.leads : [];
     $('leadList').innerHTML = leads.map(L => '<li data-num="' + L.num + '" class="' + (L.urgent ? 'urgent' : '') + '">' +
       '<div class="row1"><b>#' + L.num + (L.name ? ' ' + esc(L.name) : '') + '</b><span class="pill ' + C.statusClass(L.statusKey) + '">' + esc(C.statusText(L)) + '</span></div>' +
       '<div>' + esc([L.vehicle, L.service].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="sub">' + esc([L.city || (L.address ? 'address on card' : 'no address'), L.source, L.date, L.quoted ? 'quoted ' + C.fmtMoney(L.quoted) : '', L.usd ? C.fmtMoney(L.usd) : '', C.needsPayment(L) ? 'not paid' : '', L.spanish ? 'Spanish' : ''].filter(Boolean).join(' · ')) + '</div></li>').join('');
-    $('leadsEmpty').hidden = leads.length > 0;
+    $('leadsEmpty').hidden = leads.length > 0 || (isS && sq && !box);   // поиск ещё идёт: без «Nothing here»
+    $('leadsEmpty').textContent = isS ? (sq ? 'No leads found.' : 'Type a name, car, phone or lead #.') : 'Nothing here.';
   }
 
   function renderLead() {
@@ -173,15 +177,16 @@
 
   // ---------- data ----------
   async function loadLeads(filter, force) {
-    const box = state.leads[C.leadsKey(filter, filter === 'today' ? state.day : '')];
+    if (filter === 'search' && !C.searchQuery(state.q)) return;
+    const box = state.leads[keyFor(filter)];
     if (!force && box && Date.now() - box.at < 60000) return;
     $('main').classList.add('dim');
     try { await loadLeadsInner(filter); } finally { $('main').classList.remove('dim'); }
   }
   async function loadLeadsInner(filter) {
-    const day = filter === 'today' ? state.day : '';
-    const r = await call('leads', { filter: filter, day: day });
-    if (r.ok) dispatch({ type: 'leads', filter: C.leadsKey(filter, day), leads: r.leads, at: Date.now() });
+    const day = filter === 'today' ? state.day : '', q = filter === 'search' ? C.searchQuery(state.q) : '', k = keyFor(filter);   // ключ до ответа: пока ждём, запрос могли поменять
+    const r = await call('leads', { filter: filter, day: day, q: q });
+    if (r.ok) dispatch({ type: 'leads', filter: k, leads: r.leads, at: Date.now() });
     else if (!C.isUnauthorized(r)) toast(r.error || 'Could not load leads', true);
   }
   async function openLead(num) {
@@ -520,10 +525,13 @@
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.filter === 'today' && state.filter === 'today' && $('dayMenu').hidden) {   // второй тап по Today: выбрать день недели
       $('dayMenu').innerHTML = C.dayOptions(Date.now()).map((d, i) => '<button data-day="' + (i ? d.ymd : '') + '" class="' + ((i ? d.ymd : '') === state.day ? 'on' : '') + '">' + d.label + '</button>').join(''); $('dayMenu').hidden = false; return; }
-    $('dayMenu').hidden = true; state.filter = b.dataset.filter; render(); loadLeads(state.filter, false); });
+    $('dayMenu').hidden = true; state.filter = b.dataset.filter; render(); if (state.filter === 'search') $('leadSearch').focus(); loadLeads(state.filter, false); });
+  let searchT = 0;   // поиск по лидам (Дима 2026-12-04): ждём паузу в наборе, потом спрашиваем бота
+  $('leadSearch').addEventListener('input', e => { clearTimeout(searchT); const v = e.target.value; searchT = setTimeout(() => { state.q = v; render(); loadLeads('search', false); }, 350); });
+  $('leadSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchT); state.q = e.target.value; e.target.blur(); render(); loadLeads('search', false); } });
   $('dayMenu').addEventListener('click', e => { const b = e.target.closest('button[data-day]'); if (!b) return; $('dayMenu').hidden = true; state.day = b.dataset.day; render(); loadLeads('today', false); });
   $('leadList').addEventListener('click', e => { const li = e.target.closest('li'); if (!li || li.classList.contains('loading')) return; li.classList.add('loading'); openLead(Number(li.dataset.num)).finally(() => li.classList.remove('loading')); });
-  $('back').addEventListener('click', () => { closeSheet(); if (state.view === 'invoice' && state.lead) { state.view = 'lead'; render(); openLead(state.lead.lead.num); return; } state.lead = null; state.view = 'leads'; render(); if (C.needsLeads(state, C.leadsKey(state.filter, state.filter === 'today' ? state.day : ''), Date.now())) loadLeads(state.filter, true); });
+  $('back').addEventListener('click', () => { closeSheet(); if (state.view === 'invoice' && state.lead) { state.view = 'lead'; render(); openLead(state.lead.lead.num); return; } state.lead = null; state.view = 'leads'; render(); if (C.needsLeads(state, keyFor(state.filter), Date.now())) loadLeads(state.filter, true); });
   $('leadCard').addEventListener('click', e => {
     const r = e.target.closest('[data-inv]'); if (r) { openInvoice(r.dataset.inv); return; }
     const c = e.target.closest('[data-copy]'); if (c) { copyText(c.dataset.copy).then(ok => toast(ok ? 'Address copied' : 'Could not copy', !ok)); return; }

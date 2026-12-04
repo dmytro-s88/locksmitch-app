@@ -115,7 +115,9 @@
     return out;
   };
   /** Cache key for a lead list: each day of the Today tab is kept apart. Pure. */
-  C.leadsKey = function (filter, day) { return filter === 'today' && day ? 'today:' + day : filter; };
+  C.leadsKey = function (filter, day) { return filter === 'search' ? 'search:' + C.searchQuery(day) : filter === 'today' && day ? 'today:' + day : filter; };
+  /** Search box text → query for the bot: trimmed, lower case, single spaces; '' under 2 letters (Dima 2026-12-04: Miata lost in Open). Pure. */
+  C.searchQuery = function (q) { const s = String(q || '').toLowerCase().replace(/\s+/g, ' ').trim(); return s.length >= 2 ? s : ''; };
   /** Status label for the pill: scheduled leads show when (Dima 2026-11-15). Pure. */
   C.statusText = function (L) {
     if (L && L.statusKey === 'done' && L.noCharge) return (L.status || 'Done') + ' \u00b7 free';   // Done с $0 (Дима 2026-11-25)
@@ -165,7 +167,7 @@
   C.reduce = function (state, ev) {
     const s = Object.assign({}, state || {});
     switch (ev && ev.type) {
-      case 'leads': s.leads = Object.assign({}, s.leads || {}); s.leads[ev.filter] = { at: ev.at || Date.now(), leads: C.sortLeads(ev.leads) }; return s;
+      case 'leads': s.leads = Object.assign({}, s.leads || {}); s.leads[ev.filter] = { at: ev.at || Date.now(), leads: String(ev.filter).indexOf('search:') === 0 ? (ev.leads || []).slice() : C.sortLeads(ev.leads) }; return s;   // поиск: порядок бота (точное совпадение первым)
       case 'unauthorized': s.key = ''; s.view = 'login'; s.lead = null; s.leads = {}; return s;
       case 'offline': s.offline = !!ev.on; return s;
       case 'key': s.key = ev.key || ''; s.view = s.key ? 'leads' : 'login'; return s;

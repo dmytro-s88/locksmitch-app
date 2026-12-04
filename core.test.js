@@ -167,3 +167,11 @@ test('trips: line, job miles, who can add a trip', () => {
   assert.ok(C.canTrip({ address: 'x', statusKey: 'done' })); assert.ok(C.canTrip({ address: 'x', statusKey: 'new' }));
   assert.ok(!C.canTrip({ address: '', statusKey: 'new' })); assert.ok(!C.canTrip({ address: 'x', colleague: true })); assert.ok(!C.canTrip({ address: 'x', statusKey: 'lost' })); assert.ok(!C.canTrip(null));
 });
+test('lead search: query normalized, own cache key, bot ranking kept (Miata #90, 2026-12-04)', () => {
+  assert.equal(C.searchQuery('  Mazda   MIATA '), 'mazda miata'); assert.equal(C.searchQuery('m'), ''); assert.equal(C.searchQuery(''), ''); assert.equal(C.searchQuery(undefined), '');
+  assert.equal(C.leadsKey('search', ' Miata '), 'search:miata'); assert.equal(C.leadsKey('search', 'm'), 'search:'); assert.equal(C.leadsKey('open', 'x'), 'open'); assert.equal(C.leadsKey('today', '2026-12-04'), 'today:2026-12-04');
+  const s = C.reduce({ leads: {} }, { type: 'leads', filter: 'search:miata', leads: [{ num: 90, date: '2026-11-27' }, { num: 92, date: '2026-12-01', urgent: true }], at: 1 });
+  assert.deepEqual(s.leads['search:miata'].leads.map(L => L.num), [90, 92]);
+  const o = C.reduce({ leads: {} }, { type: 'leads', filter: 'open', leads: [{ num: 90, date: '2026-11-27' }, { num: 92, date: '2026-12-01' }], at: 1 });
+  assert.deepEqual(o.leads.open.leads.map(L => L.num), [92, 90]);
+});
