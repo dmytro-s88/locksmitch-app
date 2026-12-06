@@ -93,7 +93,8 @@
       '<button data-act="confirm"' + (L.phone ? '' : ' disabled') + '>&#9993; Confirm text</button><button data-act="thanks"' + (L.phone ? '' : ' disabled') + '>&#9993; Thank-you text</button>' +
       (C.canHandoff(L) ? '<button data-act="handoff">&#129309; ' + (L.colleague ? 'Colleague job' : 'Hand off') + '</button>' : '') +
       (C.canTrip(L) ? '<button data-act="trip">&#128663; + Trip</button>' : '') +
-      '<button data-act="lost" class="danger">&#10005; Lost</button><button data-act="invoice"' + ((C.canHandoff(L) ? 1 : 0) + (C.canTrip(L) ? 1 : 0) === 1 ? ' class="wide"' : '') + '>&#129534; Invoice</button></div>';
+      (C.canToCar(L) ? '<button data-act="tocar">&#129517; To Tesla</button>' : '') +
+      '<button data-act="lost" class="danger">&#10005; Lost</button><button data-act="invoice"' + (((C.canHandoff(L) ? 1 : 0) + (C.canTrip(L) ? 1 : 0) + (C.canToCar(L) ? 1 : 0)) % 2 === 1 ? ' class="wide"' : '') + '>&#129534; Invoice</button></div>';
     if (!state.sheet) $('sheet').hidden = true;
   }
 
@@ -135,6 +136,10 @@
     else if (act === 'confirm' || act === 'thanks') smsPreview(act, 0);
     else if (act === 'invoice') openInvoiceDraft();
   }
+  async function toCar() {   // 🧭 адрес лида в навигацию Теслы (бот v332): сразу, а если машина спит, бот отправит, когда проснётся
+    const r = await call('leadToCar', { num: state.lead.lead.num });
+    if (r.ok) toast(r.text || 'Sent', /^⚠️/.test(r.text || '')); else if (!C.isUnauthorized(r)) toast(r.error || 'Not sent', true);
+  }
   async function smsPreview(kind, price) {
     const r = await call('leadSms', { num: state.lead.lead.num, kind: kind, price: price || 0, send: false });
     if (!r.ok) { if (!C.isUnauthorized(r)) toast(r.error || 'No text', true); return; }
@@ -150,7 +155,7 @@
     else if (!C.isUnauthorized(r)) { toast(r.error || 'Not sent', true); if (r.text) sheet('<h3>Not sent. Send it yourself:</h3><div class="preview">' + esc(r.text) + '</div><div class="row"><button class="secondary" data-close="1">Close</button>' + (C.smsUrl(state.lead.lead.phone) ? '<a class="primary" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px" href="' + esc(C.smsUrl(state.lead.lead.phone) + '&body=' + encodeURIComponent(r.text)) + '">Open Messages</a>' : '') + '</div>'); }
   }
 
-  $('leadActions').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return; const act = b.dataset.act; if (act === 'confirm' || act === 'thanks') withBtn(b, () => smsPreview(act, 0)); else if (act === 'handoff') withBtn(b, handoffSheet); else if (act === 'invoice') withBtn(b, openInvoiceDraft); else openActionSheet(act); });
+  $('leadActions').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return; const act = b.dataset.act; if (act === 'confirm' || act === 'thanks') withBtn(b, () => smsPreview(act, 0)); else if (act === 'handoff') withBtn(b, handoffSheet); else if (act === 'invoice') withBtn(b, openInvoiceDraft); else if (act === 'tocar') withBtn(b, toCar); else openActionSheet(act); });
   $('sheet').addEventListener('input', e => keyInput(e, $('sheet')));
   $('sheet').addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
