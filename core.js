@@ -81,6 +81,16 @@
   C.leadCodes = function (L) { L = L || {}; return [['VIN', L.vin], ['PIN', L.pin]].filter(function (x) { return x[1]; }).map(function (x) { return { lab: x[0], val: String(x[1]) }; }); };
   // примерное списание за мили по ставке IRS (бот считает mileDeduct по дате каждой поездки), Дима 2026-11-21
   C.mileDeductLine = function (m) { m = m || {}; if (!(Number(m.miles) > 0) || !(Number(m.mileDeduct) > 0)) return ''; return '≈ ' + C.fmtMoney(m.mileDeduct) + ' write-off' + (Number(m.mileRate) > 0 ? ' · ' + (Math.round(Number(m.mileRate) * 1000) / 10) + '¢/mi' : ''); };
+  // реальное электричество Теслы (бот v331, поле elec): под плиткой Miles и карточка Tesla. Дима 2026-12-06: «сравнивать, сколько реально потрачено»
+  C.elecLine = function (m) { var e = m && m.elec; if (!e || !(Number(e.bizMiles) > 0) || !(Number(e.bizCost) > 0)) return ''; return '⚡ ' + (e.bizEst ? '~' : '') + C.fmtMoney(e.bizCost) + ' electricity'; };
+  C.teslaLines = function (m) {
+    var e = m && m.elec, out = []; if (!e) return out;
+    if (Number(e.carMiles) > 0) out.push('Car drove ' + C.fmtMiles(e.carMiles) + ' · ' + e.whmi + ' Wh/mi · ' + e.kwh + ' kWh · ' + C.fmtMoney(e.cost) + ' (' + e.cpm + '¢/mi)');
+    if (Number(e.bizMiles) > 0 && Number(m.mileDeduct) > 0) out.push('Business ' + C.fmtMiles(e.bizMiles) + ': write-off ' + C.fmtMoney(m.mileDeduct) + ', electricity ' + (e.bizEst ? '~' : '') + C.fmtMoney(e.bizCost) + (e.bizEst ? ' (avg ' + e.avgCpm + '¢/mi)' : ''));
+    if (e.since) out.push('Since last charge: ' + C.fmtMiles(e.since.mi) + ' · ' + e.since.whmi + ' Wh/mi' + (e.since.partial ? ' (counted from Dec 6)' : ''));
+    if (e.gap || (e.since && e.since.gap)) out.push('A charge away from home was missed: real use is higher.');
+    return out;
+  };
   // прочие расходы работы (PIN-код и т.п., расходы с «лид #N»)
   C.jobExtrasLine = function (j) { return ((j && j.extras) || []).map(function (x) { return (x.vendor || 'Cost') + ' ' + C.fmtMoney(x.amount); }).join(' · '); };
   const MAKE_ALIAS = { chevy: 'Chevrolet', vw: 'Volkswagen', benz: 'Mercedes', mercedes: 'Mercedes' };

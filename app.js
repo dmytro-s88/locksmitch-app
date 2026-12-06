@@ -264,7 +264,7 @@
   function renderMoney() {
     moneyDefaults();
     const m = state.money, box = $('moneyBox'), month = state.month, isDay = state.moneyMode === 'day', isWeek = state.moneyMode === 'week', day = state.moneyDay, wk = state.moneyWeek;
-    const tile = (lab, val, cls, sub) => '<div class="tile"><div class="lab">' + lab + '</div><div class="val ' + (cls || '') + '">' + val + '</div>' + (sub ? '<div class="tsub">' + esc(sub) + '</div>' : '') + '</div>';
+    const tile = (lab, val, cls, sub) => '<div class="tile"><div class="lab">' + lab + '</div><div class="val ' + (cls || '') + '">' + val + '</div>' + [].concat(sub || []).filter(Boolean).map(x => '<div class="tsub">' + esc(x) + '</div>').join('') + '</div>';
     let html = '<div class="tabs">' + [['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(t => '<button data-mode="' + t[0] + '" class="' + (state.moneyMode === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
     html += isWeek ? '<div class="mhead"><button class="iconbtn" data-w="-1" aria-label="Previous week">&#8249;</button><b>' + C.weekLabel(wk) + '</b><button class="iconbtn" data-w="1" aria-label="Next week"' + (wk >= C.weekStart(C.currentDay()) ? ' disabled' : '') + '>&#8250;</button></div>'
       : isDay
@@ -272,7 +272,9 @@
       : '<div class="mhead"><button class="iconbtn" data-m="-1" aria-label="Previous month">&#8249;</button><b>' + C.monthLabel(month) + '</b><button class="iconbtn" data-m="1" aria-label="Next month">&#8250;</button></div>';
     if (!m) { html += '<p class="muted">Loading…</p>'; box.innerHTML = html; return; }
     if (isDay || isWeek) html += '<div class="today"><div class="lab">' + (isWeek ? 'Earned this week' : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles)) + '</div></div>';
-    html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)) + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', C.mileDeductLine(m)) + '</div>';
+    html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)) + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
+    const TL = C.teslaLines(m);
+    if (TL.length) html += '<div class="card tesla"><div class="lab">⚡ Tesla</div>' + TL.map(x => '<div class="sub">' + esc(x) + '</div>').join('') + '</div>';
     const P = state.payEdit, U = m.unpaid || [];
     if (U.length) html += '<div class="card checks unpaid"><div class="lab">Not paid yet</div>' + U.map(u => '<div class="row1 chk"><span>' + esc(C.unpaidLine(u)) + (u.quoted ? ' <span class="muted">· quoted ' + C.fmtMoney(u.quoted) + '</span>' : '') + '</span><button data-pay="' + u.num + '">Add payment</button></div>' + (P && P.where === 'row' && P.num === u.num ? paySheetHtml() : '')).join('') + '</div>';
     if (m.checks && m.checks.length) html += '<div class="card checks"><div class="lab">Checks not cashed</div>' + m.checks.map(c => '<div class="row1 chk"><span>' + esc(C.checkLine(c)) + '</span><b>' + C.fmtMoney(c.amount) + '</b><button data-cash="' + c.row + '" data-amt="' + c.amount + '">Cashed</button></div>').join('') + (m.checks.length > 1 ? '<div class="total"><span>Total</span><span>' + C.fmtMoney(m.checksTotal) + '</span></div>' : '') + '</div>';

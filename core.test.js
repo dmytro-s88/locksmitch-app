@@ -175,3 +175,13 @@ test('lead search: query normalized, own cache key, bot ranking kept (Miata #90,
   const o = C.reduce({ leads: {} }, { type: 'leads', filter: 'open', leads: [{ num: 90, date: '2026-11-27' }, { num: 92, date: '2026-12-01' }], at: 1 });
   assert.deepEqual(o.leads.open.leads.map(L => L.num), [92, 90]);
 });
+
+test('elecLine and teslaLines: real electricity next to the mileage write-off (Dima 2026-12-06)', () => {
+  const m = { miles: 30, mileDeduct: 22.8, elec: { carMiles: 42, kwh: 13, cost: 2.37, whmi: 310, cpm: 5.6, bizMiles: 30, bizCost: 1.64, bizEst: false, avgCpm: 5.6, since: { mi: 50, whmi: 300, partial: true } } };
+  assert.equal(C.elecLine(m), '⚡ $1.64 electricity');
+  assert.deepEqual(C.teslaLines(m), ['Car drove 42 mi · 310 Wh/mi · 13 kWh · $2.37 (5.6¢/mi)', 'Business 30 mi: write-off $22.80, electricity $1.64', 'Since last charge: 50 mi · 300 Wh/mi (counted from Dec 6)']);
+  const est = { miles: 5, mileDeduct: 3.8, elec: { carMiles: 0, bizMiles: 5, bizCost: 0.28, bizEst: true, avgCpm: 5.6, gap: true } };
+  assert.equal(C.elecLine(est), '⚡ ~$0.28 electricity');
+  assert.deepEqual(C.teslaLines(est), ['Business 5 mi: write-off $3.80, electricity ~$0.28 (avg 5.6¢/mi)', 'A charge away from home was missed: real use is higher.']);
+  assert.equal(C.elecLine({ miles: 5 }), ''); assert.deepEqual(C.teslaLines({}), []);
+});
