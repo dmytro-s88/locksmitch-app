@@ -10,9 +10,10 @@
   let state = { key: store.get('lm_key', ''), view: 'login', filter: 'open', day: '', q: '', leads: {}, lead: null, offline: false, busy: false, pending: {}, prev: {}, sheet: false };
   ['open', 'today', 'done'].forEach(f => { const c = store.get('lm_leads_' + f, null); if (c) state.leads[f] = c; });
   state.view = state.key ? 'leads' : 'login';
+  let moneyCache = store.get('lm_money', null);   // последние ответы Money: показываем сразу, обновляем в фоне (Дима 2026-12-08: «долго грузится»)
 
   function dispatch(ev) { state = C.reduce(state, ev); if (ev.type === 'lines') { renderInvoice(); return; } if (ev.type === 'offline') { $('offline').hidden = !state.offline; return; }   // не перерисовываем: иначе теряются набранные строки чека и форма расхода
-    if (ev.type === 'unauthorized') { store.del('lm_key'); ['open', 'today', 'done'].forEach(f => store.del('lm_leads_' + f)); } if (ev.type === 'key') store.set('lm_key', state.key); if (ev.type === 'leads' && ev.filter.indexOf(':') < 0) store.set('lm_leads_' + ev.filter, state.leads[ev.filter]); /* прошлые дни Today не храним */ render(); }
+    if (ev.type === 'unauthorized') { store.del('lm_key'); ['open', 'today', 'done'].forEach(f => store.del('lm_leads_' + f)); store.del('lm_money'); moneyCache = null; } if (ev.type === 'key') store.set('lm_key', state.key); if (ev.type === 'leads' && ev.filter.indexOf(':') < 0) store.set('lm_leads_' + ev.filter, state.leads[ev.filter]); /* прошлые дни Today не храним */ render(); }
 
   /** One call to the bot. Plain POST with a JSON string body: no headers, so no CORS preflight. */
   async function call(action, params) {
@@ -78,6 +79,7 @@
       (L.address ? '<div class="addr" data-copy="' + esc(L.address) + '" title="Tap to copy">' + esc(L.address) + ' <span class="copyico">&#10697;</span>' + (d.miles !== null && d.miles !== undefined ? ' <span class="muted">· ' + C.fmtMiles(d.miles) + '</span>' : '') + '</div>' : '<div class="muted">No address</div>') +
       '<div class="sub">' + esc([L.visit ? 'Visit: ' + L.visit : '', L.source, L.date, C.fmtPhone(L.phone), L.colleague ? 'colleague job' : '', L.spanish ? 'Spanish' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<div class="actions3">' + act(tel, '&#9742;', 'Call') + act(sms, '&#9993;', 'Text') + act(map, '&#10148;', 'Go').replace('<a ', '<a data-go="1" ') + '</div>' +
+      (d.partial ? '<div class="card muted">' + (d.loadErr ? 'Could not load the details. Tap &#8635; to try again.' : '<span class="spin"></span> Loading details…') + '</div>' : '') +
       (C.leadCodes(L).length ? '<div class="card codes"><div class="lab">Codes</div>' + C.leadCodes(L).map(c => '<div class="addr" data-copy="' + esc(c.val) + '" title="Tap to copy"><span class="muted">' + c.lab + '</span> <b>' + esc(c.val) + '</b> <span class="copyico">&#10697;</span></div>').join('') + (L.pin ? '' : '<div class="sub">PIN: add a note like "PIN 1234"</div>') + '</div>' : '') +
       ((L.quoted || L.usd || L.verdict || L.estimate) ? '<div class="card"><div class="lab">Job</div>' + [L.verdict ? esc(L.verdict) : '', L.estimate ? 'Estimate: ' + esc(L.estimate) : '', L.quoted ? 'Quoted to customer: ' + C.fmtMoney(L.quoted) : '', L.usd ? 'Received: ' + C.fmtMoney(L.usd) : ''].filter(Boolean).join('<br>') + '</div>' : '') +
       (d.priceText ? '<div class="card"><div class="lab">Suggested price</div><pre class="notes">' + esc(d.priceText.replace(/^.*\n/, '')) + '</pre></div>' : '') +
@@ -85,7 +87,7 @@
       (d.trips && d.trips.length ? '<div class="card"><div class="lab">Trips · ' + esc(C.tripsLine(d.trips)) + '</div>' + d.trips.map(t => '<div class="sub">🚗 ' + esc(t.date) + ' · ' + C.fmtMiles(t.miles) + (t.extra ? ' · extra' : '') + '</div>').join('') + '</div>' : '') +
       (L.notes ? '<div class="card"><div class="lab">Notes</div><pre class="notes">' + esc(L.notes.replace(/;\s*/g, '\n')) + '</pre></div>' : '');
     const pend = state.pending && state.pending[L.num];
-    $('leadActions').innerHTML = '<div class="actgrid">' +
+    $('leadActions').innerHTML = '<div class="actgrid' + (d.partial ? ' stale' : '') + '">' +
       (L.statusKey !== 'done' ? '<button class="done" data-act="done"' + (pend ? ' disabled' : '') + '>' + (pend ? '<span class="spin"></span>' : '&#10003; Done') + '</button>' : C.needsPayment(L) ? '<button class="done" data-act="done"' + (pend ? ' disabled' : '') + '>' + (pend ? '<span class="spin"></span>' : '&#36; Add payment') + '</button>' : '') +
       '<button data-act="callback">&#9742; Call back</button><button data-act="scheduled">&#128197; Scheduled</button>' +
       '<button data-act="thinking">&#129300; Thinking</button><button data-act="parts">&#128230; Waiting for keys</button>' +
@@ -194,9 +196,16 @@
     if (r.ok) dispatch({ type: 'leads', filter: k, leads: r.leads, at: Date.now() });
     else if (!C.isUnauthorized(r)) toast(r.error || 'Could not load leads', true);
   }
-  async function openLead(num) {
+  /** instant (тап из списка): карточка сразу из строки списка, кнопки действий ждут полный ответ бота */
+  let leadSeq = 0;
+  async function openLead(num, instant) {
+    const seq = ++leadSeq, quick = instant ? C.leadFromLists(state.leads, num) : null;
+    if (quick) dispatch({ type: 'lead', lead: quick });
     const r = await call('lead', { num: num });
-    if (r.ok) dispatch({ type: 'lead', lead: r }); else if (!C.isUnauthorized(r)) toast(r.error || 'Could not open the lead', true);
+    if (seq !== leadSeq) return;   // пока грузилось, открыли другой лид
+    if (quick && (state.view !== 'lead' || !state.lead || state.lead.lead.num !== num)) return;   // ушли назад
+    if (r.ok) dispatch({ type: 'lead', lead: r });
+    else { if (quick && state.lead && state.lead.partial) { state.lead.loadErr = true; render(); } if (!C.isUnauthorized(r)) toast(r.error || 'Could not open the lead', true); }
   }
 
   // ---------- invoice ----------
@@ -276,6 +285,7 @@
       ? '<div class="mhead"><button class="iconbtn" data-d="-1" aria-label="Previous day">&#8249;</button><b>' + C.dayLabel(day) + '</b><button class="iconbtn" data-d="1" aria-label="Next day"' + (day >= C.currentDay() ? ' disabled' : '') + '>&#8250;</button></div>'
       : '<div class="mhead"><button class="iconbtn" data-m="-1" aria-label="Previous month">&#8249;</button><b>' + C.monthLabel(month) + '</b><button class="iconbtn" data-m="1" aria-label="Next month">&#8250;</button></div>';
     if (!m) { html += '<p class="muted">Loading…</p>'; box.innerHTML = html; return; }
+    const headLen = html.length;   // шапка (Day/Week/Month, стрелки) работает и пока показан прошлый ответ
     if (isDay || isWeek) html += '<div class="today"><div class="lab">' + (isWeek ? 'Earned this week' : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles)) + '</div></div>';
     html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)) + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
     const TL = C.teslaLines(m);
@@ -290,6 +300,7 @@
     html += '<div class="btnrow two"><button class="primary" id="addInc">+ Income</button><button class="primary" id="addExp">+ Expense</button></div><div id="incSheet">' + (P && P.where === 'pick' ? paySheetHtml() : state.payPick ? payPickHtml() : '') + '</div><div id="expSheet"></div>';
     html += '<div class="lab" style="margin:8px 2px 6px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em">' + (isDay ? 'This day' : isWeek ? 'This week' : 'Latest') + '</div>';
     html += m.recent.length ? '<div class="ops">' + m.recent.map(o => '<div class="op"><div class="t"><div>' + esc(o.title) + '</div><div>' + esc([o.date, o.note].filter(Boolean).join(' · ').slice(0, 80)) + (o.check ? ' <span class="ck ' + (o.check === 'cashed' ? 'cashed' : 'uncashed') + '">' + (o.check === 'cashed' ? 'check cashed' : 'check not cashed') + '</span>' : '') + '</div></div><div class="a ' + (o.kind === 'income' ? 'in' : o.kind === 'miles' ? 'mi' : '') + '">' + (o.kind === 'miles' ? C.fmtMiles(o.amount) : (o.kind === 'income' ? '+' : '-') + C.fmtMoney(o.amount)) + '</div></div>').join('') + '</div>' : '<p class="muted">' + (isDay ? 'Nothing recorded this day.' : isWeek ? 'Nothing recorded this week.' : 'No entries this month.') + '</p>';
+    if (state.moneyStale) html = html.slice(0, headLen) + '<div class="stale">' + html.slice(headLen) + '</div>';
     box.innerHTML = html;
   }
   // ---------- доход по лиду (Дима 2026-11-20: «как добавить доход? нет кнопки, надо чтоб по каждому лиду было легко») ----------
@@ -464,10 +475,11 @@
     if (month) state.month = month;
     moneyDefaults();
     const ask = state.moneyMode === 'day' ? { day: state.moneyDay } : state.moneyMode === 'week' ? { week: state.moneyWeek } : { month: state.month }, key = JSON.stringify(ask);
-    state.moneyKey = key; state.money = null; state.keyEdit = null; state.payEdit = null; state.payPick = false; state.collEdit = null; render();
+    const cached = C.moneyCacheGet(moneyCache, key);
+    state.moneyKey = key; state.money = cached; state.moneyStale = !!cached; state.keyEdit = null; state.payEdit = null; state.payPick = false; state.collEdit = null; render();
     const r = await call('money', ask);
     if (state.moneyKey !== key) return;   // пока грузилось, переключили день/месяц
-    if (r.ok) { state.money = r; render(); } else if (!C.isUnauthorized(r)) toast(r.error || 'Could not load', true);
+    if (r.ok) { state.money = r; state.moneyStale = false; moneyCache = C.moneyCachePut(moneyCache, key, r, 6); store.set('lm_money', moneyCache); render(); } else if (!C.isUnauthorized(r)) toast(r.error || 'Could not load', true);
   }
   async function ensureMeta() { if (state.meta) return state.meta; const r = await call('meta'); if (r.ok) state.meta = r; return state.meta; }
   async function expenseSheet() {
@@ -537,7 +549,7 @@
   $('leadSearch').addEventListener('input', e => { clearTimeout(searchT); const v = e.target.value; searchT = setTimeout(() => { state.q = v; render(); loadLeads('search', false); }, 350); });
   $('leadSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchT); state.q = e.target.value; e.target.blur(); render(); loadLeads('search', false); } });
   $('dayMenu').addEventListener('click', e => { const b = e.target.closest('button[data-day]'); if (!b) return; $('dayMenu').hidden = true; state.day = b.dataset.day; render(); loadLeads('today', false); });
-  $('leadList').addEventListener('click', e => { const li = e.target.closest('li'); if (!li || li.classList.contains('loading')) return; li.classList.add('loading'); openLead(Number(li.dataset.num)).finally(() => li.classList.remove('loading')); });
+  $('leadList').addEventListener('click', e => { const li = e.target.closest('li'); if (!li || li.classList.contains('loading')) return; li.classList.add('loading'); openLead(Number(li.dataset.num), true).finally(() => li.classList.remove('loading')); });
   $('back').addEventListener('click', () => { closeSheet(); if (state.view === 'invoice' && state.lead) { state.view = 'lead'; render(); openLead(state.lead.lead.num); return; } state.lead = null; state.view = 'leads'; render(); if (C.needsLeads(state, keyFor(state.filter), Date.now())) loadLeads(state.filter, true); });
   $('leadCard').addEventListener('click', e => {
     const r = e.target.closest('[data-inv]'); if (r) { openInvoice(r.dataset.inv); return; }

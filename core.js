@@ -176,6 +176,20 @@
   };
 
   /** State transitions. Pure: returns a new state object. */
+  /** Карточка лида сразу из уже загруженного списка (Open/Today/Done/поиск), пока бот собирает остальное (Дима 2026-12-08: «долго грузится»). Pure. */
+  C.leadFromLists = function (leads, num) {
+    const boxes = leads ? Object.keys(leads).map(function (k) { return leads[k]; }) : [];
+    for (let i = 0; i < boxes.length; i++) { const L = ((boxes[i] && boxes[i].leads) || []).filter(function (x) { return x && x.num === num; })[0]; if (L) return { lead: Object.assign({}, L), partial: true }; }
+    return null;
+  };
+  /** Последние ответы Money по периодам: показать сразу, обновить в фоне. Хранит max свежих ключей. Pure. */
+  C.moneyCachePut = function (cache, key, data, max) {
+    const order = ((cache && cache.order) || []).filter(function (k) { return k !== key; }).concat([key]).slice(-(max || 6)), items = {};
+    order.forEach(function (k) { items[k] = k === key ? data : cache.items[k]; });
+    return { order: order, items: items };
+  };
+  C.moneyCacheGet = function (cache, key) { return cache && cache.items && cache.items[key] !== undefined ? cache.items[key] : null; };
+
   C.reduce = function (state, ev) {
     const s = Object.assign({}, state || {});
     switch (ev && ev.type) {

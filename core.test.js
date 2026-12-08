@@ -192,3 +192,17 @@ test('To Tesla button: open own lead with address only (bot v332)', () => {
   assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'done' }), false);
   assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'open', colleague: 'Sasha' }), false);
 });
+
+test('lead card opens at once from any loaded list (speed 2026-12-08)', () => {
+  const leads = { open: { at: 1, leads: [{ num: 5, name: 'A' }] }, 'today:2026-12-07': { at: 1, leads: [{ num: 9, name: 'B' }] } };
+  assert.deepEqual(C.leadFromLists(leads, 9), { lead: { num: 9, name: 'B' }, partial: true });
+  assert.equal(C.leadFromLists(leads, 7), null); assert.equal(C.leadFromLists({}, 5), null); assert.equal(C.leadFromLists(null, 5), null);
+  const p = C.leadFromLists(leads, 5); p.lead.name = 'changed'; assert.equal(leads.open.leads[0].name, 'A');   // копия, список не портится
+});
+test('money keeps the last answers per period, newest 6 (speed 2026-12-08)', () => {
+  let c = {}; for (let i = 1; i <= 8; i++) c = C.moneyCachePut(c, 'k' + i, { income: i }, 6);
+  assert.deepEqual(Object.keys(c.items).sort(), ['k3', 'k4', 'k5', 'k6', 'k7', 'k8']);
+  assert.deepEqual(C.moneyCacheGet(c, 'k8'), { income: 8 }); assert.equal(C.moneyCacheGet(c, 'k1'), null); assert.equal(C.moneyCacheGet(null, 'k1'), null);
+  c = C.moneyCachePut(c, 'k3', { income: 33 }, 6); c = C.moneyCachePut(c, 'k9', { income: 9 }, 6);
+  assert.deepEqual(C.moneyCacheGet(c, 'k3'), { income: 33 }); assert.equal(C.moneyCacheGet(c, 'k4'), null);   // обновлённый k3 стал свежим, ушёл k4
+});
