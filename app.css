@@ -60,6 +60,7 @@ button:disabled { opacity: .5; }
 .actions3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
 .actions3 a, .actions3 button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; font-size: 14px; }
 .actions3 .ico { font-size: 20px; }
+.actions3.four { grid-template-columns: repeat(4, 1fr); }
 pre.notes { white-space: pre-wrap; font: inherit; margin: 0; color: var(--ink); }
 
 .bottom { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(14,19,17,.96); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }

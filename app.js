@@ -78,7 +78,8 @@
       '<div class="card"><div class="row1"><h2>' + esc([L.vehicle, L.service].filter(Boolean).join(' · ') || 'No vehicle') + '</h2><span class="pill ' + C.statusClass(L.statusKey) + '">' + esc(C.statusText(L)) + '</span></div>' +
       (L.address ? '<div class="addr" data-copy="' + esc(L.address) + '" title="Tap to copy">' + esc(L.address) + ' <span class="copyico">&#10697;</span>' + (d.miles !== null && d.miles !== undefined ? ' <span class="muted">· ' + C.fmtMiles(d.miles) + '</span>' : '') + '</div>' : '<div class="muted">No address</div>') +
       '<div class="sub">' + esc([L.visit ? 'Visit: ' + L.visit : '', L.source, L.date, C.fmtPhone(L.phone), L.colleague ? 'colleague job' : '', L.spanish ? 'Spanish' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
-      '<div class="actions3">' + act(tel, '&#9742;', 'Call') + act(sms, '&#9993;', 'Text') + act(map, '&#10148;', 'Go').replace('<a ', '<a data-go="1" ') + '</div>' +
+      '<div class="actions3' + (C.canToCar(L) ? ' four' : '') + '">' + act(tel, '&#9742;', 'Call') + act(sms, '&#9993;', 'Text') + act(map, '&#10148;', 'Go').replace('<a ', '<a data-go="1" ') +
+        (C.canToCar(L) ? '<button data-tocar="1"><span class="ico">&#129517;</span>Tesla</button>' : '') + '</div>' +
       (d.partial ? '<div class="card muted">' + (d.loadErr ? 'Could not load the details. Tap &#8635; to try again.' : '<span class="spin"></span> Loading details…') + '</div>' : '') +
       (C.leadCodes(L).length ? '<div class="card codes"><div class="lab">Codes</div>' + C.leadCodes(L).map(c => '<div class="addr" data-copy="' + esc(c.val) + '" title="Tap to copy"><span class="muted">' + c.lab + '</span> <b>' + esc(c.val) + '</b> <span class="copyico">&#10697;</span></div>').join('') + (L.pin ? '' : '<div class="sub">PIN: add a note like "PIN 1234"</div>') + '</div>' : '') +
       ((L.quoted || L.usd || L.verdict || L.estimate) ? '<div class="card"><div class="lab">Job</div>' + [L.verdict ? esc(L.verdict) : '', L.estimate ? 'Estimate: ' + esc(L.estimate) : '', L.quoted ? 'Quoted to customer: ' + C.fmtMoney(L.quoted) : '', L.usd ? 'Received: ' + C.fmtMoney(L.usd) : ''].filter(Boolean).join('<br>') + '</div>' : '') +
@@ -95,8 +96,7 @@
       '<button data-act="confirm"' + (L.phone ? '' : ' disabled') + '>&#9993; Confirm text</button><button data-act="thanks"' + (L.phone ? '' : ' disabled') + '>&#9993; Thank-you text</button>' +
       (C.canHandoff(L) ? '<button data-act="handoff">&#129309; ' + (L.colleague ? 'Colleague job' : 'Hand off') + '</button>' : '') +
       (C.canTrip(L) ? '<button data-act="trip">&#128663; + Trip</button>' : '') +
-      (C.canToCar(L) ? '<button data-act="tocar">&#129517; To Tesla</button>' : '') +
-      '<button data-act="lost" class="danger">&#10005; Lost</button><button data-act="invoice"' + (((C.canHandoff(L) ? 1 : 0) + (C.canTrip(L) ? 1 : 0) + (C.canToCar(L) ? 1 : 0)) % 2 === 1 ? ' class="wide"' : '') + '>&#129534; Invoice</button></div>';
+      '<button data-act="lost" class="danger">&#10005; Lost</button><button data-act="invoice"' + (((C.canHandoff(L) ? 1 : 0) + (C.canTrip(L) ? 1 : 0)) % 2 === 1 ? ' class="wide"' : '') + '>&#129534; Invoice</button></div>';
     if (!state.sheet) $('sheet').hidden = true;
   }
 
@@ -553,6 +553,7 @@
   $('back').addEventListener('click', () => { closeSheet(); if (state.view === 'invoice' && state.lead) { state.view = 'lead'; render(); openLead(state.lead.lead.num); return; } state.lead = null; state.view = 'leads'; render(); if (C.needsLeads(state, keyFor(state.filter), Date.now())) loadLeads(state.filter, true); });
   $('leadCard').addEventListener('click', e => {
     const r = e.target.closest('[data-inv]'); if (r) { openInvoice(r.dataset.inv); return; }
+    const t = e.target.closest('button[data-tocar]'); if (t) { if (!t.disabled) withBtn(t, toCar); return; }   // 🧭 To Tesla рядом с Go (Дима 2026-12-14)
     const c = e.target.closest('[data-copy]'); if (c) { copyText(c.dataset.copy).then(ok => toast(ok ? 'Address copied' : 'Could not copy', !ok)); return; }
     const g = e.target.closest('a[data-go]');
     // iPhone: open the Google Maps app by its own scheme (a web link from the home-screen app would stay in the browser).
