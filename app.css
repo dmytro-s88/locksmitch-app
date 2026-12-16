@@ -44,6 +44,10 @@ button:disabled { opacity: .5; }
 .row1 b { font-weight: 600; }
 .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .pill { font-size: 12px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid transparent; }
+.pill.ch { margin-left: auto; margin-right: 6px; }
+.pill.ch.inl { margin: 0 6px 0 0; display: inline-block; }
+.ch-fb { background: #1A2440; color: #8FB2FF; }
+.ch-ig { background: #33182A; color: #F2A0CC; }
 .st-new { background: #2A2412; color: #F3C96B; }
 .st-site { background: #1E2A33; color: #8CCBE0; }
 .st-pending { background: #1E2A33; color: #8CCBE0; }

@@ -206,3 +206,9 @@ test('money keeps the last answers per period, newest 6 (speed 2026-12-08)', () 
   c = C.moneyCachePut(c, 'k3', { income: 33 }, 6); c = C.moneyCachePut(c, 'k9', { income: 9 }, 6);
   assert.deepEqual(C.moneyCacheGet(c, 'k3'), { income: 33 }); assert.equal(C.moneyCacheGet(c, 'k4'), null);   // обновлённый k3 стал свежим, ушёл k4
 });
+test('channel tag: Facebook / Instagram from the lead source (2026-12-16)', () => {
+  assert.deepEqual(C.channelTag({ source: 'Facebook Messenger' }), { label: 'Facebook', cls: 'ch-fb' });
+  assert.deepEqual(C.channelTag({ source: 'Instagram Direct' }), { label: 'Instagram', cls: 'ch-ig' });
+  assert.equal(C.channelTag({ source: 'Website: Google search' }), null);
+  assert.equal(C.channelTag({}), null);
+});

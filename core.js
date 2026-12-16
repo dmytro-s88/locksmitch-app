@@ -136,6 +136,8 @@
     if (!L || L.statusKey !== 'scheduled' || L.visit === undefined) return (L && L.status) || '';   // undefined: bot not yet sending visit
     return (L.status || 'Scheduled') + ' · ' + (L.visit || 'no time set');
   };
+  /** Ярлык канала на карточке: Facebook / Instagram по источнику лида (Дима 2026-12-16) */
+  C.channelTag = function (L) { const s = String((L && L.source) || ''); return /instagram/i.test(s) ? { label: 'Instagram', cls: 'ch-ig' } : /facebook|messenger/i.test(s) ? { label: 'Facebook', cls: 'ch-fb' } : null; };
   C.statusClass = function (key) { return 'st-' + (/^(site|new|pending|thinking|parts|callback|scheduled|done|lost|spam)$/.test(key) ? key : 'new'); };
 
   // ---------- оплата по лиду (Дима 2026-11-20) ----------
