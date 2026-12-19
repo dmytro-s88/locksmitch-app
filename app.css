@@ -191,3 +191,10 @@ main.dim { opacity: .7; transition: opacity .2s; }
 .sheet .row.wrap { flex-wrap: wrap; }
 .sheet .row.wrap > * { flex: 1 1 30%; }
 .sheet button.danger { color: #E89A9A; }
+
+/* Useful links */
+.card.links .lnk { padding: 8px 0; border-top: 1px solid var(--line); }
+.card.links .lab + .lnk { border-top: 0; padding-top: 2px; }
+.card.links a { color: var(--teal); text-decoration: none; }
+.linkcopy { margin-left: 8px; font-size: 13px; padding: 2px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.center { text-align: center; }

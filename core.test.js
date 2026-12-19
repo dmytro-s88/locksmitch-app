@@ -212,3 +212,13 @@ test('channel tag: Facebook / Instagram from the lead source (2026-12-16)', () =
   assert.equal(C.channelTag({ source: 'Website: Google search' }), null);
   assert.equal(C.channelTag({}), null);
 });
+test('links: all https, unique urls, filter', () => {
+  const all = C.LINKS.flatMap(g => g.items);
+  assert.ok(all.length > 15);
+  all.forEach(i => assert.match(i.url, /^https:\/\//));
+  assert.equal(new Set(all.map(i => i.url)).size, all.length);
+  assert.equal(C.filterLinks(C.LINKS, '').length, C.LINKS.length);
+  const h = C.filterLinks(C.LINKS, 'hyundai').flatMap(g => g.items).map(i => i.name);
+  assert.ok(h.includes('Hyundai Parts Deal')); assert.ok(!h.includes('fccid.io'));
+  assert.deepEqual(C.filterLinks(C.LINKS, 'zzzz'), []);
+});

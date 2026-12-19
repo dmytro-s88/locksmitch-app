@@ -41,16 +41,27 @@
   // ---------- screens ----------
   function render() {
     document.querySelectorAll('section[data-view]').forEach(s => { s.hidden = s.dataset.view !== state.view; });
-    $('back').hidden = state.view !== 'lead' && state.view !== 'invoice';
-    $('refresh').hidden = state.view === 'login';
+    $('back').hidden = state.view !== 'lead' && state.view !== 'invoice' && !(state.view === 'links' && !state.key);
+    $('refresh').hidden = state.view === 'login' || state.view === 'links';
     $('offline').hidden = !state.offline;
-    $('nav').hidden = state.view === 'login';
+    $('nav').hidden = state.view === 'login' || !state.key;
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (state.view === 'lead' || state.view === 'invoice' ? 'leads' : state.view)));
-    $('title').textContent = state.view === 'lead' && state.lead ? '#' + state.lead.lead.num + (state.lead.lead.name ? ' ' + state.lead.lead.name : '') : state.view === 'invoice' ? (state.inv && state.inv.number ? (state.inv.type === 'estimate' ? 'Estimate ' : 'Invoice ') + state.inv.number : 'New invoice') : state.view === 'money' ? 'Money' : 'LocksMitch';
+    $('title').textContent = state.view === 'lead' && state.lead ? '#' + state.lead.lead.num + (state.lead.lead.name ? ' ' + state.lead.lead.name : '') : state.view === 'invoice' ? (state.inv && state.inv.number ? (state.inv.type === 'estimate' ? 'Estimate ' : 'Invoice ') + state.inv.number : 'New invoice') : state.view === 'money' ? 'Money' : state.view === 'links' ? 'Useful links' : 'LocksMitch';
     if (state.view === 'leads') renderLeads();
     if (state.view === 'lead') renderLead();
     if (state.view === 'invoice') renderInvoice();
     if (state.view === 'money') renderMoney();
+    if (state.view === 'links') renderLinks();
+  }
+
+  /** Полезные ссылки: статичный список из core.js, работает без бота и офлайн (Дима 2026-12-19) */
+  let linkQ = '';
+  function renderLinks() {
+    const groups = C.filterLinks(C.LINKS, linkQ);
+    $('linksBox').innerHTML = groups.length ? groups.map(g => '<div class="card links"><div class="lab">' + esc(g.group) + '</div>' +
+      g.items.map(i => '<div class="lnk"><a href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(i.name) + '</b> <span class="muted">&#8599;</span></a>' +
+        (i.copy ? ' <button class="linkcopy" data-lcopy="' + esc(i.url) + '" aria-label="Copy link">&#10697; Copy</button>' : '') +
+        '<div class="sub">' + esc(i.note) + '</div></div>').join('') + '</div>').join('') : '<p class="muted">No links found.</p>';
   }
 
   /** Ключ списка: день у Today, запрос у Search */
@@ -551,7 +562,7 @@
   $('leadSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchT); state.q = e.target.value; e.target.blur(); render(); loadLeads('search', false); } });
   $('dayMenu').addEventListener('click', e => { const b = e.target.closest('button[data-day]'); if (!b) return; $('dayMenu').hidden = true; state.day = b.dataset.day; render(); loadLeads('today', false); });
   $('leadList').addEventListener('click', e => { const li = e.target.closest('li'); if (!li || li.classList.contains('loading')) return; li.classList.add('loading'); openLead(Number(li.dataset.num), true).finally(() => li.classList.remove('loading')); });
-  $('back').addEventListener('click', () => { closeSheet(); if (state.view === 'invoice' && state.lead) { state.view = 'lead'; render(); openLead(state.lead.lead.num); return; } state.lead = null; state.view = 'leads'; render(); if (C.needsLeads(state, keyFor(state.filter), Date.now())) loadLeads(state.filter, true); });
+  $('back').addEventListener('click', () => { closeSheet(); if (state.view === 'links' && !state.key) { state.view = 'login'; render(); return; } if (state.view === 'invoice' && state.lead) { state.view = 'lead'; render(); openLead(state.lead.lead.num); return; } state.lead = null; state.view = 'leads'; render(); if (C.needsLeads(state, keyFor(state.filter), Date.now())) loadLeads(state.filter, true); });
   $('leadCard').addEventListener('click', e => {
     const r = e.target.closest('[data-inv]'); if (r) { openInvoice(r.dataset.inv); return; }
     const t = e.target.closest('button[data-tocar]'); if (t) { if (!t.disabled) withBtn(t, toCar); return; }   // 🧭 To Tesla рядом с Go (Дима 2026-12-14)
@@ -561,6 +572,9 @@
     // No timed fallback: iOS may first ask "Open in Google Maps?", and a timer would also open the web page behind it.
     if (g && /iPhone|iPad|iPod/.test(navigator.userAgent) && state.lead) { e.preventDefault(); location.href = C.gmapsAppUrl(state.lead.lead.address); }
   });
+  $('loginLinks').addEventListener('click', () => { state.view = 'links'; render(); });
+  $('linkSearch').addEventListener('input', e => { linkQ = e.target.value; renderLinks(); });
+  $('linksBox').addEventListener('click', e => { const b = e.target.closest('[data-lcopy]'); if (b) copyText(b.dataset.lcopy).then(ok => toast(ok ? 'Link copied' : 'Could not copy', !ok)); });
   $('refresh').addEventListener('click', () => { if (state.view === 'lead' && state.lead) openLead(state.lead.lead.num); else if (state.view === 'leads') loadLeads(state.filter, true); else if (state.view === 'money') loadMoney(); else if (state.view === 'invoice' && state.inv && state.inv.number) openInvoice(state.inv.number); });
   $('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; closeSheet(); state.view = b.dataset.go; render(); if (state.view === 'leads') loadLeads(state.filter, false); if (state.view === 'money') loadMoney(); });
   window.addEventListener('online', () => dispatch({ type: 'offline', on: false }));

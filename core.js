@@ -226,6 +226,53 @@
     }
   };
 
+  /** Useful links (static, work offline and without the bot). Dima 2026-12-19: "if something breaks, I can do it by hand". */
+  C.LINKS = [
+    { group: 'VIN → key part number', items: [
+      { name: 'EZ-Codes', url: 'https://ez-codes.net', note: 'VIN → OEM key PN, FCC, buttons. Free 2/day, Google sign-in. Hyundai/Kia first' },
+      { name: 'Kia Parts Now', url: 'https://www.kiapartsnow.com', note: 'VIN → Kia smart key PN and emergency blade (Car Key)' },
+      { name: 'Hyundai Parts Deal', url: 'https://www.hyundaipartsdeal.com', note: 'VIN → Hyundai smart key PN (95440-xxxxx)' },
+      { name: 'OEM Hyundai Parts', url: 'https://www.oemhyundaiparts.com', note: 'Hyundai catalog by VIN, fob descriptions by trim' },
+      { name: 'NHTSA VIN decoder', url: 'https://vpic.nhtsa.dot.gov/decoder/', note: 'Year, model, trim, hybrid/PHEV, plant. Free' },
+      { name: 'MB decoder', url: 'https://www.mbdecoder.com', note: 'Mercedes VIN → options, key system (FBS3/FBS4)' }
+    ] },
+    { group: 'FCC and key codes', items: [
+      { name: 'fccid.io', url: 'https://fccid.io', note: 'FCC ID → frequency, photos, manufacturer' },
+      { name: 'Lockcodes FILL On Line', url: 'https://www.lockcodes.com/fill/index.htm', note: 'Bitting from known depths → codes. Subscription, sign in' },
+      { name: 'Lockcodes', url: 'https://www.lockcodes.com', note: 'Codes On Line, KBX' }
+    ] },
+    { group: 'Dealer software', items: [
+      { name: 'ACDelco TDS', url: 'https://www.acdelcotds.com', note: 'GM SPS2 / Techline Connect, 1 VIN ~$51, device RLink' }
+    ] },
+    { group: 'Tools and forums', items: [
+      { name: 'diag.net', url: 'https://diag.net', note: 'Locksmith forum: who did which car, with what tool' },
+      { name: 'Original Lishi', url: 'https://www.originallishi.com', note: 'Check a Lishi is genuine, list of dealers' }
+    ] },
+    { group: 'Suppliers', items: [
+      { name: 'Keys4Less', url: 'https://keys4less.net', note: 'Elite prices, FedEx overnight $20, free 2-day from $300. Search by PN' },
+      { name: 'Car Key Zone', url: 'https://fl.carkeyzone.com', note: 'Same SKUs as K4L, free shipping from $250' },
+      { name: 'My Key Supply', url: 'https://mykeysupply.com', note: 'Cheapest Xhorse, no GA tax, free shipping from $149. Search by car name' },
+      { name: 'UHS Hardware', url: 'https://www.uhs-hardware.com', note: 'Cheap remote heads, free shipping from $99' },
+      { name: 'Locksmith Keyless', url: 'https://www.locksmithkeyless.com', note: 'Tools, GODIAG, hard-to-find keys' },
+      { name: 'Royal Key Supply', url: 'https://www.royalkeysupply.com', note: 'OEM fobs (Hyundai, etc.)' }
+    ] },
+    { group: 'My sheets', items: [
+      { name: 'Keys in stock', url: 'https://docs.google.com/spreadsheets/d/1h8HR8ymzC2kYzunBhaX_hdqIkuDTAIR0d6-7VT0xXnc/edit', note: 'Column «Кол-во» = left' },
+      { name: 'Lishi arsenal', url: 'https://docs.google.com/spreadsheets/d/1oROeHca2WgLVTirrOgLQhky_25yi6WxzD5_IbpSga2w/edit', note: 'Which Lishi I have' },
+      { name: 'Price list', url: 'https://docs.google.com/spreadsheets/d/14uc1gVaICTeqQUNTXDPiM18JkdE-Im6lAZtIbLpnZHI/edit', note: 'Bot prices by make' }
+    ] },
+    { group: 'For customers', items: [
+      { name: 'Google review link', url: 'https://g.page/r/CZ9reQq45jlvEBM/review', note: 'Send after the job', copy: true },
+      { name: 'locksmitch.com', url: 'https://locksmitch.com', note: 'My site' }
+    ] }
+  ];
+  /** Links filtered by a search word (name, note, group); empty query = all groups */
+  C.filterLinks = function (groups, q) {
+    const w = String(q || '').trim().toLowerCase();
+    if (!w) return groups;
+    return groups.map(g => ({ group: g.group, items: g.items.filter(i => (g.group + ' ' + i.name + ' ' + i.note + ' ' + i.url).toLowerCase().includes(w)) })).filter(g => g.items.length);
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
   if (typeof window !== 'undefined') window.LMCore = C;
 })();
