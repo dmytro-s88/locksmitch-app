@@ -170,6 +170,8 @@
   C.collLine = function (c) { return (c.who || 'Colleague') + ' \u00b7 ' + (c.state === 'owed' ? 'owes you ~' + C.fmtMoney(c.expect) + ' of ' + C.fmtMoney(c.job) : c.done ? 'done, amount not set' : 'handed off, waiting'); };
   C.collActions = function (c) { const waiting = c.state !== 'owed'; return { job: true, paid: true, back: !c.done, lost: !c.done, nothing: waiting && !!c.done }; };
   C.collOwedTotal = function (list) { return Math.round((list || []).reduce(function (s, c) { return s + (c.state === 'owed' ? Number(c.expect) || 0 : 0); }, 0) * 100) / 100; };
+  /** Folded With colleagues card: "3 jobs · owed ~$600.00". Pure. */
+  C.collSummary = function (list) { var n = (list || []).length, owed = C.collOwedTotal(list); return n ? n + (n === 1 ? ' job' : ' jobs') + (owed ? ' \u00b7 owed ~' + C.fmtMoney(owed) : '') : ''; };
 
   /** Thank-you preview: the switch button offers the opposite of what the text has now (bot v284 says it in `warranty`). Pure. */
   C.thanksSwitch = function (kind, r) {

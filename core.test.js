@@ -222,3 +222,8 @@ test('links: all https, unique urls, filter', () => {
   assert.ok(h.includes('Hyundai Parts Deal')); assert.ok(!h.includes('fccid.io'));
   assert.deepEqual(C.filterLinks(C.LINKS, 'zzzz'), []);
 });
+// Money: карточки Jobs · costs и With colleagues свёрнуты по умолчанию (Дима 2026-12-20)
+test('collSummary: one line for the folded With colleagues card', () => {
+  assert.equal(C.collSummary([{ state: 'owed', expect: 600 }, { state: 'waiting' }, { state: 'waiting' }]), '3 jobs · owed ~$600.00');
+  assert.equal(C.collSummary([{ state: 'waiting' }]), '1 job');
+  assert.equal(C.collSummary([]), ''); });

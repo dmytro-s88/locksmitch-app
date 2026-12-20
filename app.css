@@ -198,3 +198,8 @@ main.dim { opacity: .7; transition: opacity .2s; }
 .card.links a { color: var(--teal); text-decoration: none; }
 .linkcopy { margin-left: 8px; font-size: 13px; padding: 2px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
 .center { text-align: center; }
+/* Money: Jobs · costs и With colleagues свёрнуты, раскрываются по нажатию (2026-12-20) */
+.card.fold .fhead { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.card.fold .fhead .lab { margin-bottom: 0; }
+.card.fold .chev { color: var(--muted); font-size: 22px; line-height: 1; padding-left: 8px; }
+.card.fold:not(.on) .sub { margin: 4px 0 0; cursor: pointer; }
