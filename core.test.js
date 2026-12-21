@@ -227,3 +227,13 @@ test('collSummary: one line for the folded With colleagues card, no money total 
   assert.equal(C.collSummary([{ state: 'owed', expect: 600 }, { state: 'waiting' }, { state: 'waiting' }]), '3 jobs');
   assert.equal(C.collSummary([{ state: 'waiting' }]), '1 job');
   assert.equal(C.collSummary([]), ''); });
+// тап по доходу (Дима 2026-12-21): машина · услуга и сумма, по порядку от первой работы
+test('incomeList: bot incomes in order, short date only for week/month', () => {
+  const m = { incomes: [{ date: '2026-12-20', title: '2019 Kia Soul · Spare key', amount: 180 }, { date: '2026-12-21', title: '2016 Toyota Corolla · Lockout', amount: 150 }] };
+  assert.deepEqual(C.incomeList(m, false), [{ when: '', title: '2019 Kia Soul · Spare key', amount: 180 }, { when: '', title: '2016 Toyota Corolla · Lockout', amount: 150 }]);
+  assert.deepEqual(C.incomeList(m, true).map(x => x.when), ['12/20', '12/21']);
+  // старый ответ бота без incomes: из recent, только доходы, старые первыми
+  const old = { recent: [{ kind: 'expense', date: '2026-12-21', title: 'Shop', amount: 5 }, { kind: 'income', date: '2026-12-21', title: 'B', amount: 2 }, { kind: 'income', date: '2026-12-20', title: 'A', amount: 1 }] };
+  assert.deepEqual(C.incomeList(old, false).map(x => x.title), ['A', 'B']);
+  assert.deepEqual(C.incomeList(null, false), []);
+});

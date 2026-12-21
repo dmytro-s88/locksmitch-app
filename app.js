@@ -298,8 +298,8 @@
       : '<div class="mhead"><button class="iconbtn" data-m="-1" aria-label="Previous month">&#8249;</button><b>' + C.monthLabel(month) + '</b><button class="iconbtn" data-m="1" aria-label="Next month">&#8250;</button></div>';
     if (!m) { html += '<p class="muted">Loading…</p>'; box.innerHTML = html; return; }
     const headLen = html.length;   // шапка (Day/Week/Month, стрелки) работает и пока показан прошлый ответ
-    if (isDay || isWeek) html += '<div class="today"><div class="lab">' + (isWeek ? 'Earned this week' : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles)) + '</div></div>';
-    html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)) + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
+    if (isDay || isWeek) html += '<div class="today" data-inclist="1"><div class="lab">' + (isWeek ? 'Earned this week' : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles)) + '</div></div>';
+    html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)).replace('<div class="tile">', '<div class="tile tap" data-inclist="1">') + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
     const TL = C.teslaLines(m);
     if (TL.length) html += '<div class="card tesla"><div class="lab">⚡ Tesla</div>' + TL.map(x => '<div class="sub">' + esc(x) + '</div>').join('') + '</div>';
     const P = state.payEdit, U = m.unpaid || [];
@@ -480,7 +480,21 @@
     if (state.payEdit && e.target.dataset.f === 'amt') { state.payEdit.hamt = e.target.value; return; }
     keyInput(e, $('moneyBox'));
   });
+  // окно «за что доход» (Дима 2026-12-21): по нажатию на Earned / Income
+  function incomePopup() {
+    const m = state.money; if (!m || state.moneyStale) return;
+    const isDay = state.moneyMode === 'day', L = C.incomeList(m, !isDay);
+    const head = isDay ? C.dayLabel(state.moneyDay) : state.moneyMode === 'week' ? C.weekLabel(state.moneyWeek) : C.monthLabel(state.month);
+    const box = document.createElement('div'); box.className = 'pop'; box.id = 'incPop';
+    box.innerHTML = '<div class="popcard" role="dialog" aria-label="Income"><div class="pophead"><b>Income · ' + esc(head) + '</b><button class="iconbtn" data-popclose="1" aria-label="Close">&#10005;</button></div>' +
+      (L.length ? '<div class="poplist">' + L.map((x, i) => '<div class="prow"><span class="pt">' + (i + 1) + '. ' + (x.when ? '<span class="muted">' + x.when + '</span> ' : '') + esc(x.title) + '</span><b>' + C.fmtMoney(x.amount) + '</b></div>').join('') + '</div>' +
+        '<div class="prow ptotal"><span>Total</span><b>' + C.fmtMoney(m.income) + '</b></div>' : '<p class="muted">No income in this period.</p>') + '</div>';
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-popclose]')) box.remove(); });
+    const old = $('incPop'); if (old) old.remove();
+    document.body.appendChild(box);
+  }
   $('moneyBox').addEventListener('click', e => {
+    if (e.target.closest('[data-inclist]')) { incomePopup(); return; }
     if (e.target.closest('.ksheet, .csheet')) return;
     const fh = e.target.closest('[data-fold]'); if (fh) { const k = fh.dataset.fold; state.fold[k] = !(state.fold[k] || (k === 'coll' ? state.collEdit : state.keyEdit)); if (!state.fold[k]) { if (k === 'coll') state.collEdit = null; else state.keyEdit = null; } render(); return; }
     const cr = e.target.closest('[data-coll]'); if (cr) { collOpen(Number(cr.dataset.coll)); return; }

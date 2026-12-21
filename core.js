@@ -62,6 +62,12 @@
     const n = (recent || []).filter(function (o) { return o.kind === 'income'; }).length;
     return [n ? n + (n === 1 ? ' payment' : ' payments') : 'No payments yet', Number(miles) > 0 ? C.fmtMiles(miles) : ''].filter(Boolean).join(' · ');
   };
+  // Тап по доходу (Дима 2026-12-21): каждая оплата строкой «машина · услуга» и сумма, от первой работы к последней. Pure.
+  C.incomeList = function (m, withDate) {
+    if (!m) return [];
+    const src = m.incomes ? m.incomes : (m.recent || []).filter(function (o) { return o.kind === 'income'; }).slice().reverse();
+    return src.map(function (o) { const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(o.date || ''); return { when: withDate && d ? d[1] + '/' + d[2] : '', title: o.title || 'Income', amount: Number(o.amount) || 0 }; });
+  };
   // Ключ по работе (Дима 2026-11-16): бот угадывает ключ и цену, Дима правит только ошибки. Pure.
   C.jobKeyLine = function (j) {
     if (!j || !j.key) return 'No key' + (j && j.why ? ' · ' + j.why : '');
