@@ -121,8 +121,8 @@
   /** Hand-off form: who took the job (chips from the bot + any name) and, if known, the job amount */
   const handNames = () => (state.meta && state.meta.colleagues && state.meta.colleagues.length ? state.meta.colleagues : ['Sasha', 'OZ']);
   const handForm = (who, typed, amt) => chips('who', handNames(), who || '') + '<input data-f="who" placeholder="Other name" autocomplete="off" value="' + esc(typed || '') + '">' +
-    '<input data-f="amt" type="number" inputmode="decimal" step="0.01" placeholder="Job amount $ (optional)" value="' + esc(amt || '') + '">' +
-    '<div class="sub">The lead leaves your Open list and waits in Money → With colleagues until he does the job, pays you, or you take it back. Add the job amount only when the job is done.</div>';
+    '<input data-f="amt" type="number" inputmode="decimal" step="0.01" placeholder="Agreed price $ (optional)" value="' + esc(amt || '') + '">' +
+    '<div class="sub">The lead leaves your Open list and waits in Money → With colleagues until he does the job, pays you, or you take it back. The price is not a debt: when he finishes, open the job there and tap He did it.</div>';
   async function handoffSheet() { await ensureMeta(); const L = state.lead.lead; sheet('<h3>' + (L.colleague ? 'Colleague job: who and how much' : 'Hand off to a colleague') + '</h3>' + handForm('', '', '') + '<div class="row">' + (L.colleague && L.statusKey !== 'done' ? '<button class="secondary" id="goBack">Back to me</button>' : '') + '<button class="secondary" data-close="1">Cancel</button><button class="primary" id="goHand">' + (L.colleague ? 'Save' : 'Hand off') + '</button></div>'); }
 
   /** Optimistic lead action: patch now, call the bot, reload the card on success, roll back on error. */
@@ -182,7 +182,7 @@
       const amt = Number($('amt').value); if (!(amt > 0)) { toast('Enter the amount (0 = free)', true); return; } const pay = chipVal('pay'); const coll = !!L.colleague;
       return leadAction('leadDone', { amount: amt, payment: pay, colleague: coll ? 'colleague' : '' }, { status: 'Done', statusKey: 'done', usd: coll ? L.usd : amt }, 'Recorded ' + C.fmtMoney(amt), B, r => { if (r.jobKey) openKeyAsk(L.num, r.jobKey); }); }
     if (t.id === 'goHand') { const who = C.handoffWho(chipVal('who'), $('sheet').querySelector('[data-f="who"]').value), amt = Number($('sheet').querySelector('[data-f="amt"]').value) || 0;
-      return leadAction('leadHandoff', { who: who, amount: amt }, amt > 0 ? { status: 'Done', statusKey: 'done', colleague: true } : { colleague: true }, 'Handed off' + (who ? ' to ' + who : ''), B); }
+      return leadAction('leadHandoff', { who: who, amount: amt }, { colleague: true }, 'Handed off' + (who ? ' to ' + who : ''), B); }
     if (t.id === 'goTrip') { const dt = $('tripDate').value; if (!dt) { toast('Pick the date', true); return; } return leadAction('leadTrip', { date: dt }, {}, '', B); }
     if (t.id === 'goBack') return leadAction('leadTakeBack', {}, { colleague: false }, 'Lead is back with you', B);
     if (t.id === 'goNoCharge') return leadAction('leadNoCharge', {}, { noCharge: true }, 'Marked: no charge', B);
@@ -361,14 +361,14 @@
     return '<div class="sheet csheet">' +
       '<div class="row"><input data-cf="job" type="number" inputmode="decimal" step="0.01" placeholder="Job amount $" value="' + esc(E.job) + '"><button class="secondary" data-cjob="1">He did it</button></div>' +
       '<div class="row"><input data-cf="paid" type="number" inputmode="decimal" step="0.01" placeholder="He paid me $" value="' + esc(E.paid) + '"><button class="primary" data-cpaid="1">Got paid</button></div>' +
-      '<div class="sub">He did it: your share of the job amount is counted as owed. Got paid: recorded as your income today.</div>' +
+      '<div class="sub">He did it: tap only when he really finished the job, then your share is counted as owed. Got paid: recorded as your income today.</div>' +
       '<div class="row wrap">' + (A.back ? '<button class="secondary" data-cback="1">Back to me</button>' : '') + (A.lost ? '<button class="secondary danger" data-clost="1">Lost</button>' : '') + (A.nothing ? '<button class="secondary" data-cnone="1">Nothing owed</button>' : '') +
       '<button class="secondary" data-copen="1">Open lead</button><button class="secondary" data-cclose="1">Close</button></div></div>';
   }
   function collOpen(num) {
     if (state.collEdit && state.collEdit.num === num) { state.collEdit = null; render(); return; }
     const c = ((state.money && state.money.colleagues) || []).filter(x => x.num === num)[0]; if (!c) return;
-    state.collEdit = { num: num, job: c.job ? String(c.job) : '', paid: c.expect ? String(c.expect) : '' }; state.keyEdit = null; state.payEdit = null; state.payPick = false; render();
+    state.collEdit = { num: num, job: c.job ? String(c.job) : c.agreed ? String(c.agreed) : '', paid: c.expect ? String(c.expect) : '' }; state.keyEdit = null; state.payEdit = null; state.payPick = false; render();
   }
   async function collAct(btn, kind) {
     const E = state.collEdit; if (!E) return;

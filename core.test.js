@@ -260,3 +260,6 @@ test('collInPeriod: With colleagues shows only jobs handed off in the chosen per
   assert.deepEqual(nums(C.collInPeriod(L, 'month', { month: '2026-11' })), [73]);
   assert.deepEqual(nums(C.collInPeriod(L, 'range', { range: { from: '2026-10-01', to: '2026-12-12' } })), [73, 154, 6]);
   assert.deepEqual(C.collInPeriod(null, 'day', { day: '2026-12-22' }), []); });
+test('collLine: agreed price at hand-off is not a debt (Дима 2026-12-22)', () => {
+  assert.equal(C.collLine({ who: 'Sasha', state: 'waiting', done: false, agreed: 1200 }), 'Sasha · agreed $1,200.00 · not done yet');
+  assert.equal(C.collLine({ who: 'Vlad', state: 'waiting', done: false, agreed: 0 }), 'Vlad · handed off, waiting'); });

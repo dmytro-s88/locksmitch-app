@@ -187,7 +187,7 @@
   C.handoffWho = function (chip, typed) { return String(typed || '').trim() || String(chip || '').trim(); };
 
   // карточка With colleagues: отданные лиды ждут, пока коллега сделает, заплатит или откажется (Дима 2026-11-20)
-  C.collLine = function (c) { return (c.who || 'Colleague') + ' \u00b7 ' + (c.state === 'owed' ? 'owes you ~' + C.fmtMoney(c.expect) + ' of ' + C.fmtMoney(c.job) : c.done ? 'done, amount not set' : 'handed off, waiting'); };
+  C.collLine = function (c) { return (c.who || 'Colleague') + ' \u00b7 ' + (c.state === 'owed' ? 'owes you ~' + C.fmtMoney(c.expect) + ' of ' + C.fmtMoney(c.job) : c.done ? 'done, amount not set' : Number(c.agreed) > 0 ? 'agreed ' + C.fmtMoney(c.agreed) + ' \u00b7 not done yet' : 'handed off, waiting'); };   // agreed = цена при передаче, не долг (Дима 2026-12-22)
   C.collActions = function (c) { const waiting = c.state !== 'owed'; return { job: true, paid: true, back: !c.done, lost: !c.done, nothing: waiting && !!c.done }; };
   C.collOwedTotal = function (list) { return Math.round((list || []).reduce(function (s, c) { return s + (c.state === 'owed' ? Number(c.expect) || 0 : 0); }, 0) * 100) / 100; };
   /** Folded With colleagues card: "3 jobs", no money total (Dima 2026-12-20). Pure. */
