@@ -191,6 +191,15 @@
   C.collActions = function (c) { const waiting = c.state !== 'owed'; return { job: true, paid: true, back: !c.done, lost: !c.done, nothing: waiting && !!c.done }; };
   C.collOwedTotal = function (list) { return Math.round((list || []).reduce(function (s, c) { return s + (c.state === 'owed' ? Number(c.expect) || 0 : 0); }, 0) * 100) / 100; };
   /** Folded With colleagues card: "3 jobs", no money total (Dima 2026-12-20). Pure. */
+  /** With colleagues on the Money screen: only jobs handed off in the chosen period (day / week from Monday / month / range), by the job's date. Pure. (Дима 2026-12-22) */
+  C.collInPeriod = function (list, mode, p) {
+    p = p || {}; let from = '', to = '';
+    if (mode === 'day') from = to = p.day || '';
+    else if (mode === 'week') { from = p.week || ''; to = from ? C.shiftDay(from, 6) : ''; }
+    else if (mode === 'range') { from = (p.range || {}).from || ''; to = (p.range || {}).to || ''; }
+    else { from = (p.month || '') + '-01'; to = (p.month || '') + '-31'; }
+    return (list || []).filter(function (c) { const d = String((c && c.date) || ''); return !!d && !!from && d >= from && d <= to; });
+  };
   C.collSummary = function (list) { var n = (list || []).length; return n ? n + (n === 1 ? ' job' : ' jobs') : ''; };
 
   /** Thank-you preview: the switch button offers the opposite of what the text has now (bot v284 says it in `warranty`). Pure. */

@@ -250,3 +250,13 @@ test('rangeLabel: short dates, year only when not this year', () => { const now 
 test('daySummary: counts the full incomes list when given (long Range would cut recent)', () => {
   assert.equal(C.daySummary([{ kind: 'income' }, { kind: 'expense' }], 12, [{ amount: 1 }, { amount: 2 }, { amount: 3 }]), '3 payments · 12 mi');
   assert.equal(C.daySummary([{ kind: 'income' }], 0), '1 payment'); });
+test('collInPeriod: With colleagues shows only jobs handed off in the chosen period (Дима 2026-12-22)', () => {
+  const L = [{ num: 73, date: '2026-11-23' }, { num: 154, date: '2026-12-12' }, { num: 6, date: '2026-10-22' }, { num: 9, date: '2026-12-14' }, { num: 10 }];
+  const nums = a => a.map(c => c.num);
+  assert.deepEqual(nums(C.collInPeriod(L, 'day', { day: '2026-12-22' })), []);
+  assert.deepEqual(nums(C.collInPeriod(L, 'day', { day: '2026-12-12' })), [154]);
+  assert.deepEqual(nums(C.collInPeriod(L, 'week', { week: '2026-12-07' })), [154]);
+  assert.deepEqual(nums(C.collInPeriod(L, 'week', { week: '2026-12-14' })), [9]);
+  assert.deepEqual(nums(C.collInPeriod(L, 'month', { month: '2026-11' })), [73]);
+  assert.deepEqual(nums(C.collInPeriod(L, 'range', { range: { from: '2026-10-01', to: '2026-12-12' } })), [73, 154, 6]);
+  assert.deepEqual(C.collInPeriod(null, 'day', { day: '2026-12-22' }), []); });
