@@ -105,6 +105,9 @@ pre.notes { white-space: pre-wrap; font: inherit; margin: 0; color: var(--ink); 
 
 .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .mhead b { font-size: 18px; font-weight: 600; }
+.mhead.rng { gap: 8px; }
+.mhead.rng input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.mhead.rng span { color: var(--muted); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
 .tile .lab { color: var(--muted); font-size: 13px; }

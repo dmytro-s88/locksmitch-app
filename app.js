@@ -286,19 +286,21 @@
     if (!state.moneyMode) state.moneyMode = 'day';   // Дима 2026-11-16: сначала видно, сколько заработано сегодня
     if (!state.moneyDay) state.moneyDay = C.currentDay();
     if (!state.moneyWeek) state.moneyWeek = C.weekStart(C.currentDay());
+    if (!state.moneyRange) state.moneyRange = C.rangeNorm('', '');   // вкладка Range (Дима 2026-12-21): по умолчанию с 1-го числа по сегодня
   }
   function renderMoney() {
     moneyDefaults();
-    const m = state.money, box = $('moneyBox'), month = state.month, isDay = state.moneyMode === 'day', isWeek = state.moneyMode === 'week', day = state.moneyDay, wk = state.moneyWeek;
+    const m = state.money, box = $('moneyBox'), month = state.month, isDay = state.moneyMode === 'day', isWeek = state.moneyMode === 'week', isRange = state.moneyMode === 'range', rg = state.moneyRange, day = state.moneyDay, wk = state.moneyWeek;
     const tile = (lab, val, cls, sub) => '<div class="tile"><div class="lab">' + lab + '</div><div class="val ' + (cls || '') + '">' + val + '</div>' + [].concat(sub || []).filter(Boolean).map(x => '<div class="tsub">' + esc(x) + '</div>').join('') + '</div>';
-    let html = '<div class="tabs">' + [['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(t => '<button data-mode="' + t[0] + '" class="' + (state.moneyMode === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
-    html += isWeek ? '<div class="mhead"><button class="iconbtn" data-w="-1" aria-label="Previous week">&#8249;</button><b>' + C.weekLabel(wk) + '</b><button class="iconbtn" data-w="1" aria-label="Next week"' + (wk >= C.weekStart(C.currentDay()) ? ' disabled' : '') + '>&#8250;</button></div>'
+    let html = '<div class="tabs">' + [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['range', 'Range']].map(t => '<button data-mode="' + t[0] + '" class="' + (state.moneyMode === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
+    html += isRange ? '<div class="mhead rng"><input type="date" id="rgFrom" aria-label="From" value="' + rg.from + '" max="' + C.currentDay() + '"><span>&#8211;</span><input type="date" id="rgTo" aria-label="To" value="' + rg.to + '" max="' + C.currentDay() + '"></div>'
+      : isWeek ? '<div class="mhead"><button class="iconbtn" data-w="-1" aria-label="Previous week">&#8249;</button><b>' + C.weekLabel(wk) + '</b><button class="iconbtn" data-w="1" aria-label="Next week"' + (wk >= C.weekStart(C.currentDay()) ? ' disabled' : '') + '>&#8250;</button></div>'
       : isDay
       ? '<div class="mhead"><button class="iconbtn" data-d="-1" aria-label="Previous day">&#8249;</button><b>' + C.dayLabel(day) + '</b><button class="iconbtn" data-d="1" aria-label="Next day"' + (day >= C.currentDay() ? ' disabled' : '') + '>&#8250;</button></div>'
       : '<div class="mhead"><button class="iconbtn" data-m="-1" aria-label="Previous month">&#8249;</button><b>' + C.monthLabel(month) + '</b><button class="iconbtn" data-m="1" aria-label="Next month">&#8250;</button></div>';
     if (!m) { html += '<p class="muted">Loading…</p>'; box.innerHTML = html; return; }
     const headLen = html.length;   // шапка (Day/Week/Month, стрелки) работает и пока показан прошлый ответ
-    if (isDay || isWeek) html += '<div class="today" data-inclist="1"><div class="lab">' + (isWeek ? 'Earned this week' : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles)) + '</div></div>';
+    if (isDay || isWeek || isRange) html += '<div class="today" data-inclist="1"><div class="lab">' + (isWeek ? 'Earned this week' : isRange ? 'Earned · ' + esc(C.rangeLabel(rg.from, rg.to)) : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles, m.incomes)) + '</div></div>';
     html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)).replace('<div class="tile">', '<div class="tile tap" data-inclist="1">') + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
     const TL = C.teslaLines(m);
     if (TL.length) html += '<div class="card tesla"><div class="lab">⚡ Tesla</div>' + TL.map(x => '<div class="sub">' + esc(x) + '</div>').join('') + '</div>';
@@ -312,8 +314,8 @@
     if (CL.length) html += '<div class="card coll fold' + (collOpen_ ? ' on' : '') + '"><div class="fhead" data-fold="coll"><div class="lab">With colleagues</div><span class="chev">' + (collOpen_ ? '&#9662;' : '&#9656;') + '</span></div>' + (!collOpen_ ? '<div class="sub" data-fold="coll">' + esc(C.collSummary(CL)) + '</div></div>' : CL.map(c => '<div class="cjob' + (CE && CE.num === c.num ? ' open' : '') + '" data-coll="' + c.num + '"><div class="row1"><span>#' + c.num + (c.name ? ' ' + esc(c.name) : '') + (c.title ? ' · ' + esc(c.title) : '') + '</span>' + (c.state === 'owed' ? '<b>' + C.fmtMoney(c.expect) + '</b>' : '') + '</div><div class="sub">&#129309; ' + esc(C.collLine(c)) + '</div>' + (CE && CE.num === c.num ? collSheetHtml(c) : '') + '</div>').join('') +
       '<div class="sub" style="margin-top:6px">Tap a job: he did it, he paid you, or take it back.</div></div>');
     html += '<div class="btnrow two"><button class="primary" id="addInc">+ Income</button><button class="primary" id="addExp">+ Expense</button></div><div id="incSheet">' + (P && P.where === 'pick' ? paySheetHtml() : state.payPick ? payPickHtml() : '') + '</div><div id="expSheet"></div>';
-    html += '<div class="lab" style="margin:8px 2px 6px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em">' + (isDay ? 'This day' : isWeek ? 'This week' : 'Latest') + '</div>';
-    html += m.recent.length ? '<div class="ops">' + m.recent.map(o => '<div class="op"><div class="t"><div>' + esc(o.title) + '</div><div>' + esc([o.date, o.note].filter(Boolean).join(' · ').slice(0, 80)) + (o.check ? ' <span class="ck ' + (o.check === 'cashed' ? 'cashed' : 'uncashed') + '">' + (o.check === 'cashed' ? 'check cashed' : 'check not cashed') + '</span>' : '') + '</div></div><div class="a ' + (o.kind === 'income' ? 'in' : o.kind === 'miles' ? 'mi' : '') + '">' + (o.kind === 'miles' ? C.fmtMiles(o.amount) : (o.kind === 'income' ? '+' : '-') + C.fmtMoney(o.amount)) + '</div></div>').join('') + '</div>' : '<p class="muted">' + (isDay ? 'Nothing recorded this day.' : isWeek ? 'Nothing recorded this week.' : 'No entries this month.') + '</p>';
+    html += '<div class="lab" style="margin:8px 2px 6px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em">' + (isDay ? 'This day' : isWeek ? 'This week' : isRange ? 'These dates' : 'Latest') + '</div>';
+    html += m.recent.length ? '<div class="ops">' + m.recent.map(o => '<div class="op"><div class="t"><div>' + esc(o.title) + '</div><div>' + esc([o.date, o.note].filter(Boolean).join(' · ').slice(0, 80)) + (o.check ? ' <span class="ck ' + (o.check === 'cashed' ? 'cashed' : 'uncashed') + '">' + (o.check === 'cashed' ? 'check cashed' : 'check not cashed') + '</span>' : '') + '</div></div><div class="a ' + (o.kind === 'income' ? 'in' : o.kind === 'miles' ? 'mi' : '') + '">' + (o.kind === 'miles' ? C.fmtMiles(o.amount) : (o.kind === 'income' ? '+' : '-') + C.fmtMoney(o.amount)) + '</div></div>').join('') + '</div>' : '<p class="muted">' + (isDay ? 'Nothing recorded this day.' : isWeek ? 'Nothing recorded this week.' : isRange ? 'Nothing recorded in these dates.' : 'No entries this month.') + '</p>';
     if (state.moneyStale) html = html.slice(0, headLen) + '<div class="stale">' + html.slice(headLen) + '</div>';
     box.innerHTML = html;
   }
@@ -484,7 +486,7 @@
   function incomePopup() {
     const m = state.money; if (!m || state.moneyStale) return;
     const isDay = state.moneyMode === 'day', L = C.incomeList(m, !isDay);
-    const head = isDay ? C.dayLabel(state.moneyDay) : state.moneyMode === 'week' ? C.weekLabel(state.moneyWeek) : C.monthLabel(state.month);
+    const head = isDay ? C.dayLabel(state.moneyDay) : state.moneyMode === 'week' ? C.weekLabel(state.moneyWeek) : state.moneyMode === 'range' ? C.rangeLabel(state.moneyRange.from, state.moneyRange.to) : C.monthLabel(state.month);
     const box = document.createElement('div'); box.className = 'pop'; box.id = 'incPop';
     box.innerHTML = '<div class="popcard" role="dialog" aria-label="Income"><div class="pophead"><b>Income · ' + esc(head) + '</b><button class="iconbtn" data-popclose="1" aria-label="Close">&#10005;</button></div>' +
       (L.length ? '<div class="poplist">' + L.map((x, i) => '<div class="prow"><span class="pt">' + (i + 1) + '. ' + (x.when ? '<span class="muted">' + x.when + '</span> ' : '') + esc(x.title) + '</span><b>' + C.fmtMoney(x.amount) + '</b></div>').join('') + '</div>' +
@@ -503,13 +505,18 @@
   async function loadMoney(month) {
     if (month) state.month = month;
     moneyDefaults();
-    const ask = state.moneyMode === 'day' ? { day: state.moneyDay } : state.moneyMode === 'week' ? { week: state.moneyWeek } : { month: state.month }, key = JSON.stringify(ask);
+    const ask = state.moneyMode === 'range' ? { from: state.moneyRange.from, to: state.moneyRange.to } : state.moneyMode === 'day' ? { day: state.moneyDay } : state.moneyMode === 'week' ? { week: state.moneyWeek } : { month: state.month }, key = JSON.stringify(ask);
     const cached = C.moneyCacheGet(moneyCache, key);
     state.moneyKey = key; state.money = cached; state.moneyStale = !!cached; state.keyEdit = null; state.payEdit = null; state.payPick = false; state.collEdit = null; render();
     const r = await call('money', ask);
     if (state.moneyKey !== key) return;   // пока грузилось, переключили день/месяц
     if (r.ok) { state.money = r; state.moneyStale = false; moneyCache = C.moneyCachePut(moneyCache, key, r, 6); store.set('lm_money', moneyCache); render(); } else if (!C.isUnauthorized(r)) toast(r.error || 'Could not load', true);
   }
+  $('moneyBox').addEventListener('change', e => {   // вкладка Range: выбрали дату — сразу считаем
+    const id = e.target.id; if (id !== 'rgFrom' && id !== 'rgTo') return;
+    const f = $('rgFrom').value, t = $('rgTo').value; if (!f || !t) return;
+    state.moneyRange = C.rangeNorm(f, t); return loadMoney();
+  });
   async function ensureMeta() { if (state.meta) return state.meta; const r = await call('meta'); if (r.ok) state.meta = r; return state.meta; }
   async function expenseSheet() {
     const meta = await ensureMeta(); if (!meta) { toast('Could not load categories', true); return; }

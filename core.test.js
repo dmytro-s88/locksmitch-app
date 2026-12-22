@@ -237,3 +237,16 @@ test('incomeList: bot incomes in order, short date only for week/month', () => {
   assert.deepEqual(C.incomeList(old, false).map(x => x.title), ['A', 'B']);
   assert.deepEqual(C.incomeList(null, false), []);
 });
+test('rangeNorm: swaps reversed, caps at today, defaults to month start..today (Дима 2026-12-21)', () => { const now = new Date(2026, 11, 21, 10);
+  assert.deepEqual(C.rangeNorm('', '', now), { from: '2026-12-01', to: '2026-12-21' });
+  assert.deepEqual(C.rangeNorm('2026-12-10', '2026-11-05', now), { from: '2026-11-05', to: '2026-12-10' });
+  assert.deepEqual(C.rangeNorm('2026-12-10', '2027-01-03', now), { from: '2026-12-10', to: '2026-12-21' });
+  assert.deepEqual(C.rangeNorm('2026-12-25', '2026-12-30', now), { from: '2026-12-21', to: '2026-12-21' }); });
+test('rangeLabel: short dates, year only when not this year', () => { const now = new Date(2026, 11, 21, 10);
+  assert.equal(C.rangeLabel('2026-12-01', '2026-12-21', now), 'Dec 1 \u2013 21');
+  assert.equal(C.rangeLabel('2026-11-20', '2026-12-21', now), 'Nov 20 \u2013 Dec 21');
+  assert.equal(C.rangeLabel('2026-12-05', '2026-12-05', now), 'Dec 5');
+  assert.equal(C.rangeLabel('2025-12-29', '2026-01-04', now), 'Dec 29, 2025 \u2013 Jan 4, 2026'); });
+test('daySummary: counts the full incomes list when given (long Range would cut recent)', () => {
+  assert.equal(C.daySummary([{ kind: 'income' }, { kind: 'expense' }], 12, [{ amount: 1 }, { amount: 2 }, { amount: 3 }]), '3 payments · 12 mi');
+  assert.equal(C.daySummary([{ kind: 'income' }], 0), '1 payment'); });

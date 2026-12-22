@@ -49,6 +49,20 @@
     const yr = mon.slice(0, 4) !== end.slice(0, 4) || mon.slice(0, 4) !== cur.slice(0, 4);
     return part(mon, true) + (yr ? ', ' + mon.slice(0, 4) : '') + ' \u2013 ' + part(end, mon.slice(5, 7) !== end.slice(5, 7) || yr) + (yr ? ', ' + end.slice(0, 4) : '');
   };
+  // Свой диапазон дат (вкладка Range, Дима 2026-12-21). Pure.
+  C.rangeNorm = function (from, to, now) {
+    const today = C.currentDay(now || new Date()), ok = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); };
+    let a = ok(from) ? from : today.slice(0, 8) + '01', b = ok(to) ? to : today;
+    if (a > b) { const t = a; a = b; b = t; }
+    if (b > today) b = today; if (a > today) a = today;
+    return { from: a, to: b };
+  };
+  C.rangeLabel = function (from, to, now) {
+    const cur = C.currentDay(now || new Date()).slice(0, 4), yr = from.slice(0, 4) !== cur || to.slice(0, 4) !== cur;
+    const part = function (ymd, withMonth) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd); return m ? (withMonth ? MONTHS[Number(m[2]) - 1].slice(0, 3) + ' ' : '') + Number(m[3]) : ''; };
+    if (from === to) return part(from, true) + (yr ? ', ' + from.slice(0, 4) : '');
+    return part(from, true) + (yr ? ', ' + from.slice(0, 4) : '') + ' \u2013 ' + part(to, from.slice(5, 7) !== to.slice(5, 7) || yr) + (yr ? ', ' + to.slice(0, 4) : '');
+  };
   C.dayLabel = function (ymd, now) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '')); if (!m) return '';
     const today = C.currentDay(now || new Date());
@@ -58,8 +72,8 @@
   };
   /** One uncashed check in the Money card: '#35 · car · service · Mon 11/16'. Pure. */
   C.checkLine = function (c, now) { return [c.num ? '#' + c.num : '', c.title || 'Check', C.dayLabel(c.date, now)].filter(Boolean).join(' · '); };
-  C.daySummary = function (recent, miles) {
-    const n = (recent || []).filter(function (o) { return o.kind === 'income'; }).length;
+  C.daySummary = function (recent, miles, incomes) {
+    const n = incomes ? incomes.length : (recent || []).filter(function (o) { return o.kind === 'income'; }).length;
     return [n ? n + (n === 1 ? ' payment' : ' payments') : 'No payments yet', Number(miles) > 0 ? C.fmtMiles(miles) : ''].filter(Boolean).join(' · ');
   };
   // Тап по доходу (Дима 2026-12-21): каждая оплата строкой «машина · услуга» и сумма, от первой работы к последней. Pure.
