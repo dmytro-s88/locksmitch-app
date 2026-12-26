@@ -579,7 +579,7 @@
   });
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.filter === 'today' && state.filter === 'today' && $('dayMenu').hidden) {   // второй тап по Today: выбрать день недели
-      $('dayMenu').innerHTML = C.dayOptions(Date.now()).map((d, i) => '<button data-day="' + (i ? d.ymd : '') + '" class="' + ((i ? d.ymd : '') === state.day ? 'on' : '') + '">' + d.label + '</button>').join(''); $('dayMenu').hidden = false; return; }
+      const td = C.currentDay(new Date()); $('dayMenu').innerHTML = C.dayOptions(Date.now()).map(d => { const v = d.ymd === td ? '' : d.ymd; return '<button data-day="' + v + '" class="' + (v === state.day ? 'on' : '') + '">' + d.label + '</button>'; }).join(''); $('dayMenu').hidden = false; return; }
     $('dayMenu').hidden = true; state.filter = b.dataset.filter; render(); if (state.filter === 'search') $('leadSearch').focus(); loadLeads(state.filter, false); });
   let searchT = 0;   // поиск по лидам (Дима 2026-12-04): ждём паузу в наборе, потом спрашиваем бота
   $('leadSearch').addEventListener('input', e => { clearTimeout(searchT); const v = e.target.value; searchT = setTimeout(() => { state.q = v; render(); loadLeads('search', false); }, 350); });

@@ -134,13 +134,14 @@
   /** Chip label: 'cashapp' → 'Cash App', 'zelle' → 'Zelle'. Pure. */
   C.payLabel = o => o === 'cashapp' ? 'Cash App' : String(o).charAt(0).toUpperCase() + String(o).slice(1);
   C.lineValid = function (L) { return !!(L && String(L.desc || '').trim()) && !isNaN(Number(L.price)) && String(L.price) !== '' && Number(L.price) >= 0; };
-  /** Days for the Today tab picker: Today, Yesterday, then 'Fri 11/13' back to 6 days ago (local time). Pure. */
+  /** Days for the Today tab picker: Tomorrow, Today, Yesterday, then 'Fri 11/13' back to 6 days ago (local time). Pure.
+   *  Tomorrow (Dima 2026-12-25): see who is booked for tomorrow. */
   C.dayOptions = function (now) {
     const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], out = [], base = new Date(now);
-    for (let i = 0; i < 7; i++) {
+    for (let i = -1; i < 7; i++) {
       const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
       const ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      out.push({ ymd: ymd, label: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : W[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() });
+      out.push({ ymd: ymd, label: i === -1 ? 'Tomorrow' : i === 0 ? 'Today' : i === 1 ? 'Yesterday' : W[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() });
     }
     return out;
   };
