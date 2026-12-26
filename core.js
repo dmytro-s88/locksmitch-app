@@ -182,8 +182,8 @@
   C.tripsLine = function (trips) { trips = trips || []; if (!trips.length) return ''; var mi = trips.reduce(function (a, t) { return a + (Number(t.miles) || 0); }, 0); return trips.length + (trips.length === 1 ? ' trip' : ' trips') + ' · ' + C.fmtMiles(mi); };
   C.jobMilesLine = function (j) { return j && Number(j.miles) > 0 ? C.fmtMiles(j.miles) + ' driven' : ''; };
   C.canTrip = function (L) { return !!L && !!L.address && !L.colleague && !/^(lost|spam)$/.test(L.statusKey); };
-  /** 🧭 To Tesla (bot v332): address to the car navigation, for an open lead of your own with an address. Pure. */
-  C.canToCar = function (L) { return !!L && !!L.address && !L.colleague && !/^(done|lost|spam)$/.test(L.statusKey); };
+  /** 🧭 To Tesla (bot v332): address to the car navigation, for a lead of your own with an address (not lost/spam). Pure. */
+  C.canToCar = function (L) { return !!L && !!L.address && !L.colleague && !/^(lost|spam)$/.test(L.statusKey); };   // Done тоже: бывает второй выезд к тому же клиенту (Дима 2026-12-26)
   C.canHandoff = function (L) { return !!L && !/^(lost|spam)$/.test(L.statusKey) && (!!L.colleague || !(Number(L.usd) > 0)); };
   C.handoffWho = function (chip, typed) { return String(typed || '').trim() || String(chip || '').trim(); };
 

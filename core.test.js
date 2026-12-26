@@ -191,7 +191,8 @@ test('elecLine and teslaLines: real electricity next to the mileage write-off (D
 test('To Tesla button: open own lead with address only (bot v332)', () => {
   assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'scheduled' }), true);
   assert.equal(C.canToCar({ address: '', statusKey: 'scheduled' }), false);
-  assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'done' }), false);
+  assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'done' }), true);
+  assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'lost' }), false);
   assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'open', colleague: 'Sasha' }), false);
 });
 
