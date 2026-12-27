@@ -188,6 +188,14 @@ test('elecLine and teslaLines: real electricity next to the mileage write-off (D
   assert.equal(C.elecLine({ miles: 5 }), ''); assert.deepEqual(C.teslaLines({}), []);
 });
 
+test('Supercharger line in the Tesla card: period sum from Tesla history (Dima 2026-12-27)', () => {
+  const m = { miles: 30, mileDeduct: 22.8, sc: { n: 2, cost: 25.04, kwh: 61.3 }, elec: { carMiles: 42, kwh: 13, cost: 2.37, whmi: 310, cpm: 5.6 } };
+  assert.equal(C.scLine(m), 'Supercharger: 2 charges · 61.3 kWh · $25.04');
+  assert.deepEqual(C.teslaLines(m), ['Car drove 42 mi · 310 Wh/mi · 13 kWh · $2.37 (5.6¢/mi)', 'Supercharger: 2 charges · 61.3 kWh · $25.04']);
+  assert.deepEqual(C.teslaLines({ sc: { n: 1, cost: 6, kwh: 0 } }), ['Supercharger: 1 charge · $6.00']);
+  assert.equal(C.scLine({ sc: null }), ''); assert.equal(C.scLine({ sc: { n: 0 } }), '');
+});
+
 test('To Tesla button: open own lead with address only (bot v332)', () => {
   assert.equal(C.canToCar({ address: '1 Main St', statusKey: 'scheduled' }), true);
   assert.equal(C.canToCar({ address: '', statusKey: 'scheduled' }), false);

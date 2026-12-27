@@ -103,9 +103,12 @@
   C.mileDeductLine = function (m) { m = m || {}; if (!(Number(m.miles) > 0) || !(Number(m.mileDeduct) > 0)) return ''; return '≈ ' + C.fmtMoney(m.mileDeduct) + ' write-off' + (Number(m.mileRate) > 0 ? ' · ' + (Math.round(Number(m.mileRate) * 1000) / 10) + '¢/mi' : ''); };
   // реальное электричество Теслы (бот v331, поле elec): под плиткой Miles и карточка Tesla. Дима 2026-12-06: «сравнивать, сколько реально потрачено»
   C.elecLine = function (m) { var e = m && m.elec; if (!e || !(Number(e.bizMiles) > 0) || !(Number(e.bizCost) > 0)) return ''; return '⚡ ' + (e.bizEst ? '~' : '') + C.fmtMoney(e.bizCost) + ' electricity'; };
+  // Supercharger за период (бот v393, поле sc из истории Tesla), Дима 2026-12-27
+  C.scLine = function (m) { var s = m && m.sc; if (!s || !(Number(s.n) > 0)) return ''; return 'Supercharger: ' + s.n + (Number(s.n) === 1 ? ' charge' : ' charges') + (Number(s.kwh) > 0 ? ' · ' + s.kwh + ' kWh' : '') + ' · ' + C.fmtMoney(s.cost); };
   C.teslaLines = function (m) {
-    var e = m && m.elec, out = []; if (!e) return out;
+    var e = m && m.elec, out = [], sl = C.scLine(m); if (!e) return sl ? [sl] : out;
     if (Number(e.carMiles) > 0) out.push('Car drove ' + C.fmtMiles(e.carMiles) + ' · ' + e.whmi + ' Wh/mi · ' + e.kwh + ' kWh · ' + C.fmtMoney(e.cost) + ' (' + e.cpm + '¢/mi)');
+    if (sl) out.push(sl);
     if (Number(e.bizMiles) > 0 && Number(m.mileDeduct) > 0) out.push('Business ' + C.fmtMiles(e.bizMiles) + ': write-off ' + C.fmtMoney(m.mileDeduct) + ', electricity ' + (e.bizEst ? '~' : '') + C.fmtMoney(e.bizCost) + (e.bizEst ? ' (avg ' + e.avgCpm + '¢/mi)' : ''));
     if (e.since) out.push('Since last charge: ' + C.fmtMiles(e.since.mi) + ' · ' + e.since.whmi + ' Wh/mi' + (e.since.partial ? ' (counted from Dec 6)' : ''));
     if (e.gap || (e.since && e.since.gap)) out.push('A charge away from home was missed: real use is higher.');
