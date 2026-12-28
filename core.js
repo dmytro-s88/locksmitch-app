@@ -166,6 +166,13 @@
 
   // ---------- оплата по лиду (Дима 2026-11-20) ----------
   /** A done lead with no payment recorded: the card shows "Add payment". Colleague jobs and "no charge" jobs are not asked. Pure. */
+  /** Задаток (бот v402): у не сделанного лида есть оплата в «Доходах» → «Deposit $50», в карточке ещё остаток к оплате (Дима 2026-12-28, Cadillac #309) */
+  C.depositText = function (L) { return L && L.statusKey !== 'done' && Number(L.deposit) > 0 ? 'Deposit ' + C.fmtMoney(L.deposit) : ''; };
+  C.depositLine = function (L) {
+    if (!C.depositText(L)) return '';
+    const left = Number(L.quoted) > 0 ? Math.round((Number(L.quoted) - Number(L.deposit)) * 100) / 100 : 0;
+    return 'Deposit paid: ' + C.fmtMoney(L.deposit) + (left > 0 ? ' · left to pay: ' + C.fmtMoney(left) : '');
+  };
   C.needsPayment = function (L) { return !!L && L.statusKey === 'done' && !(Number(L.usd) > 0) && !L.colleague && !L.noCharge; };
   C.unpaidLine = function (u, now) { return ['#' + u.num + (u.name ? ' ' + u.name : ''), u.title, C.dayLabel(u.date, now)].filter(Boolean).join(' \u00b7 '); };
   /** Done with 0 typed in the amount = a free job (Dima 2026-11-25: «если я ставлю 0, пусть будет free»). Empty field is not 0. Pure. */

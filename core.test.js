@@ -274,3 +274,12 @@ test('collInPeriod: With colleagues shows only jobs handed off in the chosen per
 test('collLine: agreed price at hand-off is not a debt (Дима 2026-12-22)', () => {
   assert.equal(C.collLine({ who: 'Sasha', state: 'waiting', done: false, agreed: 1200 }), 'Sasha · agreed $1,200.00 · not done yet');
   assert.equal(C.collLine({ who: 'Vlad', state: 'waiting', done: false, agreed: 0 }), 'Vlad · handed off, waiting'); });
+
+// v0.49: задаток (бот v402)
+{
+  assert.equal(C.depositText({ statusKey: 'parts', deposit: 50 }), 'Deposit $50.00');
+  assert.equal(C.depositText({ statusKey: 'done', deposit: 50 }), '');
+  assert.equal(C.depositText({ statusKey: 'new' }), '');
+  assert.equal(C.depositLine({ statusKey: 'parts', deposit: 50, quoted: 340 }), 'Deposit paid: $50.00 · left to pay: $290.00');
+  assert.equal(C.depositLine({ statusKey: 'parts', deposit: 50 }), 'Deposit paid: $50.00');
+}
