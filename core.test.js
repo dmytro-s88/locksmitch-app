@@ -283,3 +283,14 @@ test('collLine: agreed price at hand-off is not a debt (Дима 2026-12-22)', (
   assert.equal(C.depositLine({ statusKey: 'parts', deposit: 50, quoted: 340 }), 'Deposit paid: $50.00 · left to pay: $290.00');
   assert.equal(C.depositLine({ statusKey: 'parts', deposit: 50 }), 'Deposit paid: $50.00');
 }
+test('sortLeads: today appointments under urgent, by time (v0.50)', () => {
+  const today = '2026-12-29', L = [
+    { num: 1, date: '2026-12-29', statusKey: 'done', visitDay: today, visitMin: 600 },
+    { num: 2, date: '2026-12-24', statusKey: 'scheduled', visitDay: today, visitMin: 780 },
+    { num: 3, date: '2026-12-21', statusKey: 'scheduled', visitDay: today, visitMin: 570 },
+    { num: 4, date: '2026-12-28', statusKey: 'pending', urgent: true },
+    { num: 5, date: '2026-12-29', statusKey: 'scheduled', visitDay: '2026-12-30', visitMin: 780 },
+    { num: 6, date: '2026-12-20', statusKey: 'scheduled', visitDay: today, visitMin: null }];
+  assert.deepEqual(C.sortLeads(L, today).map(x => x.num), [4, 3, 2, 6, 5, 1]);
+  assert.equal(C.isTodayVisit(L[1], today), true); assert.equal(C.isTodayVisit(L[0], today), false); assert.equal(C.isTodayVisit(L[4], today), false);
+});

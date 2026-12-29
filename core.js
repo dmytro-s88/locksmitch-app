@@ -13,10 +13,14 @@
   };
   C.isUnauthorized = function (resp) { return !!resp && resp.ok === false && resp.error === 'unauthorized'; };
 
-  /** Urgent first, then newest date, then higher number. Stable. */
-  C.sortLeads = function (leads) {
+  /** Scheduled for today and not done yet: visitDay from bot v412 (Dima 2026-12-29: today's appointments on top, highlighted). Pure. */
+  C.isTodayVisit = function (L, today) { return !!(L && L.visitDay && L.visitDay === (today || C.currentDay()) && /^(scheduled|parts)$/.test(L.statusKey)); };
+  /** Urgent first, then today's appointments by time (no time last), then newest date, then higher number. Stable. */
+  C.sortLeads = function (leads, today) {
+    today = today || C.currentDay();
+    const tv = function (L) { return C.isTodayVisit(L, today) ? 1 : 0; }, tm = function (L) { return L.visitMin === null || L.visitMin === undefined ? 1440 : L.visitMin; };
     return (leads || []).slice().sort(function (a, b) {
-      return ((b.urgent ? 1 : 0) - (a.urgent ? 1 : 0)) || String(b.date || '').localeCompare(String(a.date || '')) || ((b.num || 0) - (a.num || 0));
+      return ((b.urgent ? 1 : 0) - (a.urgent ? 1 : 0)) || (tv(b) - tv(a)) || (tv(a) && tv(b) ? tm(a) - tm(b) : 0) || String(b.date || '').localeCompare(String(a.date || '')) || ((b.num || 0) - (a.num || 0));
     });
   };
 

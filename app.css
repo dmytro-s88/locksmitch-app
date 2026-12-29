@@ -40,6 +40,7 @@ button:disabled { opacity: .5; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .list li { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 10px 12px; cursor: pointer; }
 .list li.urgent { border-color: var(--red); }
+.list li.todayv { border-color: var(--blue, #4c8dff); border-left-width: 4px; background: rgba(76, 141, 255, .08); }   /* назначен на сегодня (v0.50) */
 .row1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .row1 b { font-weight: 600; }
 .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
