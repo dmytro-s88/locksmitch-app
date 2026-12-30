@@ -288,7 +288,8 @@
       { name: 'Lockcodes', url: 'https://www.lockcodes.com', note: 'Codes On Line, KBX' }
     ] },
     { group: 'Dealer software', items: [
-      { name: 'ACDelco TDS', url: 'https://www.acdelcotds.com', note: 'GM SPS2 / Techline Connect, 1 VIN ~$51, device RLink' }
+      { name: 'ACDelco TDS', url: 'https://www.acdelcotds.com', note: 'GM SPS2 / Techline Connect, 1 VIN ~$51, device RLink' },
+      { name: 'ToyRollCode', url: 'https://toyrollcode.com', note: 'Toyota/Lexus rolling code: $10 one code, $20 unlimited same VIN 48 h. Upload a photo of the tool screen (VIN, Data 1-3)' }
     ] },
     { group: 'Tools and forums', items: [
       { name: 'diag.net', url: 'https://diag.net', note: 'Locksmith forum: who did which car, with what tool' },
