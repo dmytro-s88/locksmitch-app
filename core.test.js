@@ -308,3 +308,11 @@ test('moneyShown: colleague shares out of income and expenses (bot v416)', () =>
   assert.deepEqual(C.moneyShown({ income: 1095, expenses: 556.56, shares: 100 }), { income: 995, expenses: 456.56, shares: 100 });
   assert.deepEqual(C.moneyShown({ income: 50, expenses: 5 }), { income: 50, expenses: 5, shares: 0 });
 });
+test('Keyhub share line on a job card (v0.54, 2026-12-31)', () => {
+  const kh = { paid: 300, keys: 40, fees: 8.1, other: 20, miles: 40, rate: 0.725, mileCost: 29, net: 202.9, share: 101.45, sent: 100, est: false };
+  assert.equal(C.jobKeyhubLine({ keyhub: kh }), 'Keyhub share $101.45 · net $202.90 (40 mi × $0.725 = $29.00) · sent $100.00 (−$1.45)');
+  assert.equal(C.jobKeyhubLine({ keyhub: Object.assign({}, kh, { sent: 110 }) }), 'Keyhub share $101.45 · net $202.90 (40 mi × $0.725 = $29.00) · sent $110.00 (+$8.55)');
+  assert.equal(C.jobKeyhubLine({ keyhub: Object.assign({}, kh, { sent: 101.45, est: true }) }), 'Keyhub share ≈$101.45 · net $202.90 (40 mi × $0.725 = $29.00) · sent $101.45');
+  assert.equal(C.jobKeyhubLine({ keyhub: Object.assign({}, kh, { sent: 0 }) }), 'Keyhub share $101.45 · net $202.90 (40 mi × $0.725 = $29.00)');
+  assert.equal(C.jobKeyhubLine({}), ''); assert.equal(C.jobKeyhubLine(null), '');
+});

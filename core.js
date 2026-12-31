@@ -210,6 +210,13 @@
   /** Hand-off is offered unless the lead is lost/spam or you were paid for it yourself. A colleague lead can be opened again to set the name or the job amount. Pure. */
   /** Trips to the customer (bot v316, «+ Trip»): «2 trips · 37.2 mi» */
   C.tripsLine = function (trips) { trips = trips || []; if (!trips.length) return ''; var mi = trips.reduce(function (a, t) { return a + (Number(t.miles) || 0); }, 0); return trips.length + (trips.length === 1 ? ' trip' : ' trips') + ' · ' + C.fmtMiles(mi); };
+  // Доля Keyhub за его лид (бот v419, 2026-12-31): 50% от чистой прибыли работы; sent = уже переведено, в скобках разница с расчётом
+  C.jobKeyhubLine = function (j) {
+    const k = j && j.keyhub; if (!k) return '';
+    const share = Number(k.share) || 0, sent = Number(k.sent) || 0, d = Math.round((sent - share) * 100) / 100;
+    return 'Keyhub share ' + (k.est ? '≈' : '') + C.fmtMoney(share) + ' · net ' + C.fmtMoney(k.net) + ' (' + (Number(k.miles) || 0) + ' mi × $' + (Number(k.rate) || 0) + ' = ' + C.fmtMoney(k.mileCost) + ')' +
+      (sent ? ' · sent ' + C.fmtMoney(sent) + (Math.abs(d) >= 0.01 ? ' (' + (d > 0 ? '+' : '−') + C.fmtMoney(Math.abs(d)) + ')' : '') : '');
+  };
   C.jobMilesLine = function (j) { return j && Number(j.miles) > 0 ? C.fmtMiles(j.miles) + ' driven' : ''; };
   C.canTrip = function (L) { return !!L && !!L.address && !L.colleague && !/^(lost|spam)$/.test(L.statusKey); };
   /** 🧭 To Tesla (bot v332): address to the car navigation, for a lead of your own with an address (not lost/spam). Pure. */
