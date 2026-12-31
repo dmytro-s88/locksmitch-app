@@ -316,3 +316,15 @@ test('Keyhub share line on a job card (v0.54, 2026-12-31)', () => {
   assert.equal(C.jobKeyhubLine({ keyhub: Object.assign({}, kh, { sent: 0 }) }), 'Keyhub share $101.45 · net $202.90 (40 mi × $0.725 = $29.00)');
   assert.equal(C.jobKeyhubLine({}), ''); assert.equal(C.jobKeyhubLine(null), '');
 });
+
+test('Tax set-aside: job line and Money card (v0.55, 2026-12-31)', () => {
+  assert.equal(C.jobTaxLine({ tax: { pct: 20, base: 234.7, amount: 46.94, est: false } }), 'Tax 20%: $46.94 of net $234.70');
+  assert.equal(C.jobTaxLine({ tax: { pct: 20, base: 234.7, amount: 46.94, est: true } }), 'Tax 20%: ≈$46.94 of net $234.70');
+  assert.equal(C.jobTaxLine({ tax: { pct: 20, base: -46, amount: 0, est: false } }), 'Tax 20%: $0 (no profit)');
+  assert.equal(C.jobTaxLine({}), ''); assert.equal(C.jobTaxLine(null), '');
+  assert.deepEqual(C.taxCard({ started: false, start: '2027-01-01', pct: 20 }), { lab: 'Tax set-aside · 20%', owe: 0, main: 'Starts Jan 1, 2027', sub: '20% of the net of each job' });
+  assert.deepEqual(C.taxCard({ started: true, pct: 20, year: 2027, accrued: 120.5, sent: 100, owe: 20.5, est: true }), { lab: 'Tax set-aside · 20%', owe: 20.5, main: 'Transfer now ≈$20.50', sub: '2027: set aside $120.50 · transferred $100.00' });
+  assert.equal(C.taxCard({ started: true, pct: 20, year: 2027, accrued: 100, sent: 110, owe: -10 }).main, 'Nothing to transfer · ahead by $10.00');
+  assert.equal(C.taxCard({ started: true, pct: 20, year: 2027, accrued: 0, sent: 0, owe: 0 }).main, 'Nothing to transfer');
+  assert.equal(C.taxCard(null), null);
+});

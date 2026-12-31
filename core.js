@@ -217,6 +217,22 @@
     return 'Keyhub share ' + (k.est ? '≈' : '') + C.fmtMoney(share) + ' · net ' + C.fmtMoney(k.net) + ' (' + (Number(k.miles) || 0) + ' mi × $' + (Number(k.rate) || 0) + ' = ' + C.fmtMoney(k.mileCost) + ')' +
       (sent ? ' · sent ' + C.fmtMoney(sent) + (Math.abs(d) >= 0.01 ? ' (' + (d > 0 ? '+' : '−') + C.fmtMoney(Math.abs(d)) + ')' : '') : '');
   };
+  // Налоговая отложка (бот v422, 2026-12-31): с 2027-01-01 откладываем pct% от чистой каждой работы, переводит Дима сам
+  C.jobTaxLine = function (j) {
+    const t = j && j.tax; if (!t) return '';
+    return 'Tax ' + t.pct + '%: ' + (Number(t.base) > 0 ? (t.est ? '≈' : '') + C.fmtMoney(t.amount) + ' of net ' + C.fmtMoney(t.base) : '$0 (no profit)');
+  };
+  /** Карточка «Tax set-aside» на Money: { lab, owe, main, sub } или null. Pure. */
+  C.taxCard = function (t) {
+    if (!t) return null;
+    const lab = 'Tax set-aside · ' + t.pct + '%';
+    if (!t.started) { const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t.start || '')), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return { lab: lab, owe: 0, main: p ? 'Starts ' + M[Number(p[2]) - 1] + ' ' + Number(p[3]) + ', ' + p[1] : 'Not started', sub: t.pct + '% of the net of each job' }; }
+    const owe = Math.round((Number(t.owe) || 0) * 100) / 100;
+    return { lab: lab, owe: owe > 0 ? owe : 0,
+      main: owe >= 0.01 ? 'Transfer now ' + (t.est ? '≈' : '') + C.fmtMoney(owe) : 'Nothing to transfer' + (owe <= -0.01 ? ' · ahead by ' + C.fmtMoney(-owe) : ''),
+      sub: t.year + ': set aside ' + C.fmtMoney(t.accrued) + ' · transferred ' + C.fmtMoney(t.sent) };
+  };
   C.jobMilesLine = function (j) { return j && Number(j.miles) > 0 ? C.fmtMiles(j.miles) + ' driven' : ''; };
   C.canTrip = function (L) { return !!L && !!L.address && !L.colleague && !/^(lost|spam)$/.test(L.statusKey); };
   /** 🧭 To Tesla (bot v332): address to the car navigation, for a lead of your own with an address (not lost/spam). Pure. */
