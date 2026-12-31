@@ -328,3 +328,12 @@ test('Tax set-aside: job line and Money card (v0.55, 2026-12-31)', () => {
   assert.equal(C.taxCard({ started: true, pct: 20, year: 2027, accrued: 0, sent: 0, owe: 0 }).main, 'Nothing to transfer');
   assert.equal(C.taxCard(null), null);
 });
+
+test('Copy for Sasha: Keyhub share message (v0.56, 2026-12-31)', () => {
+  const j = { num: 342, title: '2020 Honda Accord · All keys lost', keyhub: { paid: 350, keys: 20, fees: 0, other: 0, miles: 64, rate: 0.76, mileCost: 48.64, net: 281.36, share: 140.68, sent: 0 } };
+  assert.equal(C.keyhubMsg(j), '2020 Honda Accord (#342): $350.00 − ключ $20.00 − 64 миль $48.64 (по $0.76) = $281.36 чистыми, половина $140.68.');
+  assert.equal(C.keyhubMsg(Object.assign({}, j, { keyhub: Object.assign({}, j.keyhub, { sent: 100, fees: 3.5 }) })),
+    '2020 Honda Accord (#342): $350.00 − ключ $20.00 − комиссия $3.50 − 64 миль $48.64 (по $0.76) = $281.36 чистыми, половина $140.68. Отправил $100.00, ещё должен $40.68.');
+  assert.equal(C.keyhubMsg(Object.assign({}, j, { keyhub: Object.assign({}, j.keyhub, { sent: 140.68 }) })).endsWith('Отправил $140.68, всё сходится.'), true);
+  assert.equal(C.keyhubMsg({ num: 1 }), '');
+});
