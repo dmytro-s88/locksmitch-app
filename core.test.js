@@ -303,3 +303,8 @@ test('incomeList: split payments joined, colleague share gives net (bot v415)', 
   assert.equal(C.incomeNet(L, 615), 515);
   assert.equal(C.incomeNet([{ amount: 5 }], 5), null);
 });
+
+test('moneyShown: colleague shares out of income and expenses (bot v416)', () => {
+  assert.deepEqual(C.moneyShown({ income: 1095, expenses: 556.56, shares: 100 }), { income: 995, expenses: 456.56, shares: 100 });
+  assert.deepEqual(C.moneyShown({ income: 50, expenses: 5 }), { income: 50, expenses: 5, shares: 0 });
+});

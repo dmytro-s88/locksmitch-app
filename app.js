@@ -303,8 +303,9 @@
       : '<div class="mhead"><button class="iconbtn" data-m="-1" aria-label="Previous month">&#8249;</button><b>' + C.monthLabel(month) + '</b><button class="iconbtn" data-m="1" aria-label="Next month">&#8250;</button></div>';
     if (!m) { html += '<p class="muted">Loading…</p>'; box.innerHTML = html; return; }
     const headLen = html.length;   // шапка (Day/Week/Month, стрелки) работает и пока показан прошлый ответ
-    if (isDay || isWeek || isRange) html += '<div class="today" data-inclist="1"><div class="lab">' + (isWeek ? 'Earned this week' : isRange ? 'Earned · ' + esc(C.rangeLabel(rg.from, rg.to)) : 'Earned') + '</div><div class="big">' + C.fmtMoney(m.income) + '</div><div class="muted">' + esc(C.daySummary(m.recent, m.miles, m.incomes)) + '</div></div>';
-    html += '<div class="tiles">' + tile('Income', C.fmtMoney(m.income)).replace('<div class="tile">', '<div class="tile tap" data-inclist="1">') + tile('Expenses', C.fmtMoney(m.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
+    const MS = C.moneyShown(m);   // доли коллегам за лиды не в приходе и не в расходе (Дима 2026-12-30), прибыль та же
+    if (isDay || isWeek || isRange) html += '<div class="today" data-inclist="1"><div class="lab">' + (isWeek ? 'Earned this week' : isRange ? 'Earned · ' + esc(C.rangeLabel(rg.from, rg.to)) : 'Earned') + '</div><div class="big">' + C.fmtMoney(MS.income) + '</div><div class="muted">' + esc([C.daySummary(m.recent, m.miles, m.incomes), MS.shares ? C.fmtMoney(MS.shares) + ' to colleagues' : ''].filter(Boolean).join(' · ')) + '</div></div>';
+    html += '<div class="tiles">' + tile('Income', C.fmtMoney(MS.income)).replace('<div class="tile">', '<div class="tile tap" data-inclist="1">') + tile('Expenses', C.fmtMoney(MS.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
     const TL = C.teslaLines(m);
     if (TL.length) html += '<div class="card tesla"><div class="lab">⚡ Tesla</div>' + TL.map(x => '<div class="sub">' + esc(x) + '</div>').join('') + '</div>';
     const P = state.payEdit, U = m.unpaid || [];
