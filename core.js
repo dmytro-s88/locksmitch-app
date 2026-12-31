@@ -84,7 +84,18 @@
   C.incomeList = function (m, withDate) {
     if (!m) return [];
     const src = m.incomes ? m.incomes : (m.recent || []).filter(function (o) { return o.kind === 'income'; }).slice().reverse();
-    return src.map(function (o) { const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(o.date || ''); return { when: withDate && d ? d[1] + '/' + d[2] : '', title: o.title || 'Income', amount: Number(o.amount) || 0 }; });
+    return src.map(function (o) {
+      const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(o.date || ''), x = { when: withDate && d ? d[1] + '/' + d[2] : '', title: o.title || 'Income', amount: Number(o.amount) || 0 };
+      // Дима 2026-12-30: одна работа, несколько оплат (cash + Zelle) одной строкой; доля коллеге за лид → «чистыми» зелёным (бот v415)
+      if (o.pays && o.pays.length > 1) x.pays = o.pays.map(function (p) { return p.method + ' ' + C.fmtMoney(p.amount); }).join(' + ');
+      if (Number(o.share) > 0) { x.share = Number(o.share); x.net = Number(o.net); }
+      return x;
+    });
+  };
+  /** Total kept after colleague shares, or null when no line has a share. Pure. */
+  C.incomeNet = function (list, total) {
+    const sh = (list || []).reduce(function (s, x) { return s + (Number(x.share) || 0); }, 0);
+    return sh > 0 ? Math.round((Number(total) - sh) * 100) / 100 : null;
   };
   // Ключ по работе (Дима 2026-11-16): бот угадывает ключ и цену, Дима правит только ошибки. Pure.
   C.jobKeyLine = function (j) {

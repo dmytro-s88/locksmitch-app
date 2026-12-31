@@ -294,3 +294,12 @@ test('sortLeads: today appointments under urgent, by time (v0.50)', () => {
   assert.deepEqual(C.sortLeads(L, today).map(x => x.num), [4, 3, 2, 6, 5, 1]);
   assert.equal(C.isTodayVisit(L[1], today), true); assert.equal(C.isTodayVisit(L[0], today), false); assert.equal(C.isTodayVisit(L[4], today), false);
 });
+
+test('incomeList: split payments joined, colleague share gives net (bot v415)', () => {
+  const m = { incomes: [{ date: '2026-12-30', title: 'Corolla', amount: 315, pays: [{ method: 'Cash', amount: 100 }, { method: 'Zelle', amount: 215 }] }, { date: '2026-12-30', title: 'SRX', amount: 300, share: 100, net: 200 }] };
+  const L = C.incomeList(m, false);
+  assert.equal(L[0].pays, 'Cash $100.00 + Zelle $215.00');
+  assert.equal(L[1].net, 200); assert.equal(L[1].share, 100);
+  assert.equal(C.incomeNet(L, 615), 515);
+  assert.equal(C.incomeNet([{ amount: 5 }], 5), null);
+});

@@ -105,10 +105,11 @@
       '<button data-act="callback">&#9742; Call back</button><button data-act="scheduled">&#128197; Scheduled</button>' +
       '<button data-act="thinking">&#129300; Thinking</button><button data-act="parts">&#128230; Waiting for keys</button>' +
       '<button data-act="price">&#36; Price</button><button data-act="note">&#9998; Note</button>' +
+      '<button data-act="address">&#128205; Address</button>' +
       '<button data-act="confirm"' + (L.phone ? '' : ' disabled') + '>&#9993; Confirm text</button><button data-act="thanks"' + (L.phone ? '' : ' disabled') + '>&#9993; Thank-you text</button>' +
       (C.canHandoff(L) ? '<button data-act="handoff">&#129309; ' + (L.colleague ? 'Colleague job' : 'Hand off') + '</button>' : '') +
       (C.canTrip(L) ? '<button data-act="trip">&#128663; + Trip</button>' : '') +
-      '<button data-act="lost" class="danger">&#10005; Lost</button><button data-act="invoice"' + (((C.canHandoff(L) ? 1 : 0) + (C.canTrip(L) ? 1 : 0)) % 2 === 1 ? ' class="wide"' : '') + '>&#129534; Invoice</button></div>';
+      '<button data-act="lost" class="danger">&#10005; Lost</button><button data-act="invoice"' + (((C.canHandoff(L) ? 1 : 0) + (C.canTrip(L) ? 1 : 0) + 1) % 2 === 1 ? ' class="wide"' : '') + '>&#129534; Invoice</button></div>';
     if (!state.sheet) $('sheet').hidden = true;
   }
 
@@ -142,6 +143,7 @@
       (L.colleague ? '<div class="sub">Colleague job: your share is counted, not income.</div>' : '') +
       '<div class="row">' + (L.statusKey === 'done' ? '<button class="secondary" id="goNoCharge">No charge</button>' : '') + '<button class="secondary" data-close="1">Cancel</button><button class="primary" id="goDone">Record</button></div>');
     else if (act === 'callback' || act === 'scheduled' || act === 'lost' || act === 'thinking' || act === 'parts') sheet('<h3>' + { callback: 'Call back', scheduled: 'Scheduled', lost: 'Lost', thinking: 'Customer is thinking', parts: 'Waiting for keys' }[act] + '</h3><input id="nt" placeholder="' + (act === 'scheduled' ? 'When, e.g. tomorrow 10 am' : 'Note (optional)') + '"><div class="row"><button class="secondary" data-close="1">Cancel</button><button class="primary" id="goStatus" data-st="' + act + '">Save</button></div>');
+    else if (act === 'address') sheet('<h3>Address</h3><textarea id="adr" rows="2" placeholder="Street, city, ZIP">' + esc(L.address || '') + '</textarea><div class="row"><button class="secondary" data-close="1">Cancel</button><button class="primary" id="goAddr">Save</button></div>');   // Дима 2026-12-30: адрес с телефона
     else if (act === 'note') sheet('<h3>Note</h3><textarea id="nt" rows="3" placeholder="What to remember"></textarea><div class="row"><button class="secondary" data-close="1">Cancel</button><button class="primary" id="goNote">Save</button></div>');
     else if (act === 'price') sheet('<h3>Price for the customer</h3><div class="row"><input id="pr" type="number" inputmode="numeric" placeholder="Price $" value="' + (L.quoted || '') + '"></div><div class="row"><button class="secondary" data-close="1">Cancel</button><button class="secondary" id="goQuote">Save only</button><button class="primary" id="goPricePreview">Preview text</button></div>');
     else if (act === 'trip') { const today = new Date().toLocaleDateString('en-CA'); sheet('<h3>Another trip to this customer</h3><div class="row"><input id="tripDate" type="date" value="' + today + '" max="' + today + '"></div>' +
@@ -187,6 +189,7 @@
     if (t.id === 'goBack') return leadAction('leadTakeBack', {}, { colleague: false }, 'Lead is back with you', B);
     if (t.id === 'goNoCharge') return leadAction('leadNoCharge', {}, { noCharge: true }, 'Marked: no charge', B);
     if (t.id === 'goStatus') { const st = t.dataset.st, lab = { callback: ['Call back', 'callback'], scheduled: ['Scheduled', 'scheduled'], lost: ['Lost', 'lost'], thinking: ['Customer thinking', 'thinking'], parts: ['Waiting for keys', 'parts'] }[st]; return leadAction('leadStatus', { status: st, note: $('nt').value.trim() }, { status: lab[0], statusKey: lab[1] }, '', B); }
+    if (t.id === 'goAddr') { const ad = $('adr').value.trim(); if (ad.length < 5) { toast('Enter the address', true); return; } return leadAction('leadAddress', { address: ad }, {}, 'Address saved', B); }
     if (t.id === 'goNote') { const nt = $('nt').value.trim(); if (!nt) { toast('Write something first', true); return; } return leadAction('leadNote', { note: nt }, {}, 'Note saved', B); }
     if (t.id === 'goQuote') { const pr = Number($('pr').value); if (!(pr > 0)) { toast('Enter the price', true); return; } return leadAction('leadQuote', { price: pr }, { quoted: pr }, 'Quoted ' + C.fmtMoney(pr), B); }
     if (t.id === 'goPricePreview') { const pr = Number($('pr').value); if (!(pr > 0)) { toast('Enter the price', true); return; } return withBtn(B, () => smsPreview('price', pr)); }
@@ -489,8 +492,11 @@
     const head = isDay ? C.dayLabel(state.moneyDay) : state.moneyMode === 'week' ? C.weekLabel(state.moneyWeek) : state.moneyMode === 'range' ? C.rangeLabel(state.moneyRange.from, state.moneyRange.to) : C.monthLabel(state.month);
     const box = document.createElement('div'); box.className = 'pop'; box.id = 'incPop';
     box.innerHTML = '<div class="popcard" role="dialog" aria-label="Income"><div class="pophead"><b>Income · ' + esc(head) + '</b><button class="iconbtn" data-popclose="1" aria-label="Close">&#10005;</button></div>' +
-      (L.length ? '<div class="poplist">' + L.map((x, i) => '<div class="prow"><span class="pt">' + (i + 1) + '. ' + (x.when ? '<span class="muted">' + x.when + '</span> ' : '') + esc(x.title) + '</span><b>' + C.fmtMoney(x.amount) + '</b></div>').join('') + '</div>' +
-        '<div class="prow ptotal"><span>Total</span><b>' + C.fmtMoney(m.income) + '</b></div>' : '<p class="muted">No income in this period.</p>') + '</div>';
+      (L.length ? '<div class="poplist">' + L.map((x, i) => '<div class="prow"><span class="pt">' + (i + 1) + '. ' + (x.when ? '<span class="muted">' + x.when + '</span> ' : '') + esc(x.title) +
+          (x.pays ? '<br><span class="muted small">' + esc(x.pays) + '</span>' : '') + (x.share ? '<br><span class="muted small">Colleague share −' + C.fmtMoney(x.share) + '</span>' : '') + '</span>' +
+          (x.share ? '<span class="pamt"><b class="pfull">' + C.fmtMoney(x.amount) + '</b><b class="pnet">' + C.fmtMoney(x.net) + '</b></span>' : '<b>' + C.fmtMoney(x.amount) + '</b>') + '</div>').join('') + '</div>' +
+        '<div class="prow ptotal"><span>Total</span><b' + (C.incomeNet(L, m.income) !== null ? ' class="pfull"' : '') + '>' + C.fmtMoney(m.income) + '</b></div>' +
+        (C.incomeNet(L, m.income) !== null ? '<div class="prow ptotal"><span>Kept after shares</span><b class="pnet">' + C.fmtMoney(C.incomeNet(L, m.income)) + '</b></div>' : '') : '<p class="muted">No income in this period.</p>') + '</div>';
     box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-popclose]')) box.remove(); });
     const old = $('incPop'); if (old) old.remove();
     document.body.appendChild(box);
