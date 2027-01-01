@@ -92,6 +92,22 @@
       return x;
     });
   };
+  // Тап по расходам (Дима 2026-12-31): куда потрачено за период, от первой траты к последней; под строкой категория и заметка. Pure.
+  C.expenseList = function (m, withDate) {
+    if (!m) return [];
+    const src = m.expenseItems ? m.expenseItems : (m.recent || []).filter(function (o) { return o.kind === 'expense'; }).slice().reverse();
+    return src.map(function (o) {
+      const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(o.date || ''), note = String(o.note || ''), title = o.title || 'Expense';
+      return { when: withDate && d ? d[1] + '/' + d[2] : '', title: title, sub: [o.cat || '', note === title ? '' : note].filter(Boolean).join(' · '), amount: Number(o.amount) || 0 };
+    });
+  };
+  /** Expense totals by category, biggest first; [] when there is only one category. Pure. */
+  C.expenseCats = function (m) {
+    const by = {}, order = [];
+    ((m && m.expenseItems) || []).forEach(function (o) { const k = o.cat || 'Other'; if (!(k in by)) { by[k] = 0; order.push(k); } by[k] += Number(o.amount) || 0; });
+    if (order.length < 2) return [];
+    return order.map(function (k) { return { cat: k, amount: Math.round(by[k] * 100) / 100 }; }).sort(function (a, b) { return b.amount - a.amount; });
+  };
   /** Money screen numbers without colleague shares (bot v416 `shares`): income − shares, expenses − shares; profit unchanged. Pure. */
   C.moneyShown = function (m) {
     const sh = Math.max(0, Number(m && m.shares) || 0), r = function (n) { return Math.round(n * 100) / 100; };

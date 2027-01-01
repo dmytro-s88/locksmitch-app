@@ -305,7 +305,7 @@
     const headLen = html.length;   // шапка (Day/Week/Month, стрелки) работает и пока показан прошлый ответ
     const MS = C.moneyShown(m);   // доли коллегам за лиды не в приходе и не в расходе (Дима 2026-12-30), прибыль та же
     if (isDay || isWeek || isRange) html += '<div class="today" data-inclist="1"><div class="lab">' + (isWeek ? 'Earned this week' : isRange ? 'Earned · ' + esc(C.rangeLabel(rg.from, rg.to)) : 'Earned') + '</div><div class="big">' + C.fmtMoney(MS.income) + '</div><div class="muted">' + esc([C.daySummary(m.recent, m.miles, m.incomes), MS.shares ? C.fmtMoney(MS.shares) + ' to colleagues' : ''].filter(Boolean).join(' · ')) + '</div></div>';
-    html += '<div class="tiles">' + tile('Income', C.fmtMoney(MS.income)).replace('<div class="tile">', '<div class="tile tap" data-inclist="1">') + tile('Expenses', C.fmtMoney(MS.expenses)) + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
+    html += '<div class="tiles">' + tile('Income', C.fmtMoney(MS.income)).replace('<div class="tile">', '<div class="tile tap" data-inclist="1">') + tile('Expenses', C.fmtMoney(MS.expenses)).replace('<div class="tile">', '<div class="tile tap" data-explist="1">') + tile('Profit', C.fmtMoney(m.profit), m.profit >= 0 ? 'pos' : 'neg') + tile('Miles', C.fmtMiles(m.miles) || '0 mi', '', [C.mileDeductLine(m), C.elecLine(m)]) + '</div>';
     const TX = C.taxCard(m.tax);   // налоговая отложка (бот v422): к переводу, отложено и переведено за год
     if (TX) html += '<div class="card checks tax"><div class="lab">🏦 ' + esc(TX.lab) + '</div><div class="row1 chk"><span>' + esc(TX.main) + '</span>' + (m.tax.started ? '<button data-taxsent="' + TX.owe + '">Transferred</button>' : '') + '</div><div class="sub">' + esc(TX.sub) + '</div></div>';
     const TL = C.teslaLines(m);
@@ -504,8 +504,24 @@
     const old = $('incPop'); if (old) old.remove();
     document.body.appendChild(box);
   }
+  // окно «куда потрачено» (Дима 2026-12-31): по нажатию на Expenses, как у доходов. Доли коллегам за лиды не входят (их нет и в плитке)
+  function expensePopup() {
+    const m = state.money; if (!m || state.moneyStale) return;
+    const isDay = state.moneyMode === 'day', L = C.expenseList(m, !isDay), cats = C.expenseCats(m);
+    const head = isDay ? C.dayLabel(state.moneyDay) : state.moneyMode === 'week' ? C.weekLabel(state.moneyWeek) : state.moneyMode === 'range' ? C.rangeLabel(state.moneyRange.from, state.moneyRange.to) : C.monthLabel(state.month);
+    const box = document.createElement('div'); box.className = 'pop'; box.id = 'expPop';
+    box.innerHTML = '<div class="popcard" role="dialog" aria-label="Expenses"><div class="pophead"><b>Expenses · ' + esc(head) + '</b><button class="iconbtn" data-popclose="1" aria-label="Close">&#10005;</button></div>' +
+      (L.length ? '<div class="poplist">' + L.map((x, i) => '<div class="prow"><span class="pt">' + (i + 1) + '. ' + (x.when ? '<span class="muted">' + x.when + '</span> ' : '') + esc(x.title) +
+          (x.sub ? '<br><span class="muted small">' + esc(x.sub) + '</span>' : '') + '</span><b>' + C.fmtMoney(x.amount) + '</b></div>').join('') + '</div>' +
+        '<div class="prow ptotal"><span>Total</span><b>' + C.fmtMoney(C.moneyShown(m).expenses) + '</b></div>' +
+        (cats.length ? '<div class="popcats"><div class="muted small">By category</div>' + cats.map(c => '<div class="prow"><span>' + esc(c.cat) + '</span><b>' + C.fmtMoney(c.amount) + '</b></div>').join('') + '</div>' : '') : '<p class="muted">No expenses in this period.</p>') + '</div>';
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-popclose]')) box.remove(); });
+    const old = $('expPop'); if (old) old.remove();
+    document.body.appendChild(box);
+  }
   $('moneyBox').addEventListener('click', e => {
     if (e.target.closest('[data-inclist]')) { incomePopup(); return; }
+    if (e.target.closest('[data-explist]')) { expensePopup(); return; }
     const kh = e.target.closest('[data-khcopy]'); if (kh) { const jb = ((state.money && state.money.jobs) || []).find(x => String(x.num) === kh.dataset.khcopy); const t = C.keyhubMsg(jb); copyText(t).then(ok => toast(ok ? 'Copied for Sasha: ' + (jb && jb.keyhub ? C.fmtMoney(jb.keyhub.share) : '') : 'Could not copy', !ok)); return; }
     if (e.target.closest('.ksheet, .csheet')) return;
     const fh = e.target.closest('[data-fold]'); if (fh) { const k = fh.dataset.fold; state.fold[k] = !(state.fold[k] || (k === 'coll' ? state.collEdit : state.keyEdit)); if (!state.fold[k]) { if (k === 'coll') state.collEdit = null; else state.keyEdit = null; } render(); return; }

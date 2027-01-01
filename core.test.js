@@ -238,6 +238,22 @@ test('collSummary: one line for the folded With colleagues card, no money total 
   assert.equal(C.collSummary([{ state: 'owed', expect: 600 }, { state: 'waiting' }, { state: 'waiting' }]), '3 jobs');
   assert.equal(C.collSummary([{ state: 'waiting' }]), '1 job');
   assert.equal(C.collSummary([]), ''); });
+// тап по расходам (Дима 2026-12-31): куда потрачено за период, как у доходов
+test('expenseList: bot expenseItems in order, category and note under the title', () => {
+  const m = { expenseItems: [{ date: '2026-12-30', title: 'Square fee', note: 'Square fee', cat: 'Комиссии (Square, банк)', amount: 5.4 }, { date: '2026-12-30', title: 'ToyRollCode', note: 'rolling code · лид #333', cat: 'Доступы', amount: 20 }] };
+  assert.deepEqual(C.expenseList(m, false), [{ when: '', title: 'Square fee', sub: 'Комиссии (Square, банк)', amount: 5.4 }, { when: '', title: 'ToyRollCode', sub: 'Доступы · rolling code · лид #333', amount: 20 }]);
+  assert.deepEqual(C.expenseList(m, true).map(x => x.when), ['12/30', '12/30']);
+  // старый ответ бота без expenseItems: из recent, только расходы, старые первыми
+  const old = { recent: [{ kind: 'income', date: '2026-12-21', title: 'B', amount: 2 }, { kind: 'expense', date: '2026-12-21', title: 'Shop', amount: 5, note: 'tape' }, { kind: 'expense', date: '2026-12-20', title: 'Gas', amount: 9, note: '' }] };
+  assert.deepEqual(C.expenseList(old, false).map(x => x.title + '|' + x.sub), ['Gas|', 'Shop|tape']);
+  assert.deepEqual(C.expenseList(null, false), []);
+});
+test('expenseCats: totals by category, biggest first, empty when only one category', () => {
+  const m = { expenseItems: [{ cat: 'Доступы', amount: 20 }, { cat: 'Ключи', amount: 35.5 }, { cat: 'Доступы', amount: 10 }, { cat: '', amount: 3 }] };
+  assert.deepEqual(C.expenseCats(m), [{ cat: 'Ключи', amount: 35.5 }, { cat: 'Доступы', amount: 30 }, { cat: 'Other', amount: 3 }]);
+  assert.deepEqual(C.expenseCats({ expenseItems: [{ cat: 'Ключи', amount: 5 }, { cat: 'Ключи', amount: 1 }] }), []);
+  assert.deepEqual(C.expenseCats({ recent: [] }), []);
+});
 // тап по доходу (Дима 2026-12-21): машина · услуга и сумма, по порядку от первой работы
 test('incomeList: bot incomes in order, short date only for week/month', () => {
   const m = { incomes: [{ date: '2026-12-20', title: '2019 Kia Soul · Spare key', amount: 180 }, { date: '2026-12-21', title: '2016 Toyota Corolla · Lockout', amount: 150 }] };
