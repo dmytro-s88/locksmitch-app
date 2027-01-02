@@ -3,7 +3,7 @@
 Приложение на телефон для LocksMitch: app.locksmitch.com. Статика на GitHub Pages (репозиторий dmytro-s88/locksmitch-app), данные из бота (`LocksMitch-bot/src/App.gs`). Спек и план в `LocksMitch-bot/docs/superpowers/`.
 
 ## Состояние
-- Версия: v0.59, 2027-01-01 (lm-app-v62): Money: доля Keyhub, посчитанная, но ещё не отправленная (бот v431 sharesOwed), вычитается из Earned/Income и Profit; под Earned «$X to colleagues (≈$Y not sent yet)»; в окне Income у работы «Colleague share −≈$X · not sent yet» и чистая зелёным. v0.58: кнопка процента доли «50% ✎».
+- Версия: v0.60, 2027-01-01 (lm-app-v63): схема 2 доли Keyhub (бот v432, работы с 2027-01-02): строка «Keyhub share $X · of $Y (paid − keys − codes; no miles, no fees)», текст Саше «(мили и комиссию не считаем)», подсказка у кнопки процента: 50 обычная, 30 сложная. v0.59: не отправленная доля вычитается из Earned и Profit.
 - Деплой: `git push` в main → GitHub Pages. После правок css/js поднять `?v=` в index.html и `CACHE` в sw.js.
 - Тесты: `node --test core.test.js`.
 
@@ -11,6 +11,7 @@
 
 | Версия | Дата | Что изменилось |
 |---|---|---|
+| v0.60 | 2027-01-01 | Дима: схема с Сашей для следующих заказов (без миль и комиссии, 50/50, сложные 70/30). `C.jobKeyhubLine` и `C.keyhubMsg` для scheme 2, подсказка в окне процента. Тесты 80/80, кэш lm-app-v63. |
 | v0.59 | 2027-01-01 | Дима (скрин Income · Today, BMW $520): «нет тут расчёта для коллеги». `C.moneyShown` вычитает sharesOwed из income и profit (expenses без изменений), `C.colleagueNote`, `C.incomeShareLabel`. Тесты 79/79, кэш lm-app-v62. |
 | v0.58 | 2027-01-01 | Дима: «чтобы можно было делать adjust процента: по умолчанию 50, для европейских машин меняем». Money → Jobs: кнопка «N% ✎» у доли Keyhub → prompt → `keyhubPct` (бот v430) → Money перезагружается. `C.keyhubPct`, `C.pctInput`; строка доли и текст Саше показывают процент, если он не 50. Тесты 78/78, кэш lm-app-v61. |
 | v0.57 | 2026-12-31 | Дима: «когда нажимаешь на expenses, чтобы тоже показывало, куда было потрачено за выбранный период, точно так же, как с доходами». Money: тап по плитке Expenses → окно снизу (Day/Week/Month/Range): «1. ToyRollCode $20.00», под строкой «Доступы · rolling code · лид #333», в Week/Month/Range дата; Total = плитка (без долей коллегам); ниже «By category» (если категорий больше одной). C.expenseList, C.expenseCats (+2 теста, 77/77); старый ответ бота без expenseItems: из recent. Превью на телефонном размере с подменённым ответом бота проверено. app.css ?v=57, core/app ?v=57, CACHE lm-app-v60. Пара: бот v423. |

@@ -560,7 +560,7 @@
     if (t.dataset.mode) { const curW = C.weekStart(C.currentDay()); if (t.dataset.mode === state.moneyMode) { if (t.dataset.mode === 'day' && state.moneyDay !== C.currentDay()) { state.moneyDay = C.currentDay(); return loadMoney(); } if (t.dataset.mode === 'week' && state.moneyWeek !== curW) { state.moneyWeek = curW; return loadMoney(); } return; } state.moneyMode = t.dataset.mode; if (state.moneyMode === 'day') state.moneyDay = C.currentDay(); if (state.moneyMode === 'week') state.moneyWeek = curW; return loadMoney(); }
     if (keyClick(t)) return;
     if (t.dataset.khpct) {   // процент доли Keyhub на эту работу (Дима 2027-01-01: по умолчанию 50, для европейских машин меняем)
-      const v = prompt('Keyhub share for #' + t.dataset.khpct + ', percent of net (default 50):', t.dataset.pct || '50');
+      const v = prompt('Keyhub share for #' + t.dataset.khpct + ', percent:\n50 = normal job (OBD)\n30 = complex (module off, soldering, board work): 70 to me', t.dataset.pct || '50');
       if (v === null) return;
       const p = C.pctInput(v); if (p === null) return toast('Enter a percent from 1 to 100', true);
       const r = await withBtn(t, () => call('keyhubPct', { num: Number(t.dataset.khpct), pct: p }));

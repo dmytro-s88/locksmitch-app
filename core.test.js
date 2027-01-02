@@ -373,3 +373,10 @@ test('Keyhub share owed but not sent: out of Earned and Profit (v0.59, 2027-01-0
   assert.equal(C.incomeShareLabel({ share: 100 }), 'Colleague share −$100.00');
   assert.equal(C.incomeShareLabel({}), '');
 });
+
+test('Keyhub scheme 2: no miles, keys and codes before split (v0.60, 2027-01-01)', () => {
+  const kh = { scheme: 2, pct: 30, paid: 300, keys: 40, fees: 0, other: 20, miles: 0, rate: 0.725, mileCost: 0, net: 240, ownNet: 202.9, share: 72, sent: 0, est: false };
+  assert.equal(C.jobKeyhubLine({ keyhub: kh }), 'Keyhub share 30% $72.00 · of $240.00 (paid − keys − codes; no miles, no fees)');
+  assert.equal(C.keyhubMsg({ num: 360, title: '2019 BMW X5 · All keys lost', keyhub: kh }), '2019 BMW X5 (#360): $300.00 − ключ $40.00 − коды $20.00 = $240.00, 30% $72.00 (мили и комиссию не считаем).');
+  assert.equal(C.keyhubMsg({ num: 361, title: 'Camry · spare', keyhub: Object.assign({}, kh, { pct: 50, share: 120, other: 0, net: 260 }) }), 'Camry (#361): $300.00 − ключ $40.00 = $260.00, половина $120.00 (мили и комиссию не считаем).');
+});

@@ -243,6 +243,8 @@
     const k = j && j.keyhub; if (!k) return '';
     const share = Number(k.share) || 0, sent = Number(k.sent) || 0, d = Math.round((sent - share) * 100) / 100;
     const pc = C.keyhubPct(j);
+    if (Number(k.scheme) === 2) return 'Keyhub share ' + (pc !== 50 ? pc + '% ' : '') + (k.est ? '≈' : '') + C.fmtMoney(share) + ' · of ' + C.fmtMoney(k.net) + ' (paid − keys' + (Number(k.other) ? ' − codes' : '') + '; no miles, no fees)' +
+      (sent ? ' · sent ' + C.fmtMoney(sent) + (Math.abs(d) >= 0.01 ? ' (' + (d > 0 ? '+' : '−') + C.fmtMoney(Math.abs(d)) + ')' : '') : '');   // схема 2 (Саша, 2027-01-01)
     return 'Keyhub share ' + (pc !== 50 ? pc + '% ' : '') + (k.est ? '≈' : '') + C.fmtMoney(share) + ' · net ' + C.fmtMoney(k.net) + ' (' + (Number(k.miles) || 0) + ' mi × $' + (Number(k.rate) || 0) + ' = ' + C.fmtMoney(k.mileCost) + ')' +
       (sent ? ' · sent ' + C.fmtMoney(sent) + (Math.abs(d) >= 0.01 ? ' (' + (d > 0 ? '+' : '−') + C.fmtMoney(Math.abs(d)) + ')' : '') : '');
   };
@@ -258,9 +260,9 @@
     if (Number(k.keys)) parts.push('ключ ' + m(k.keys));
     if (Number(k.fees)) parts.push('комиссия ' + m(k.fees));
     if (Number(k.miles)) parts.push((Number(k.miles) || 0) + ' миль ' + m(k.mileCost) + ' (по $' + (Number(k.rate) || 0) + ')');
-    if (Number(k.other)) parts.push('прочее ' + m(k.other));
+    if (Number(k.other)) parts.push((Number(k.scheme) === 2 ? 'коды ' : 'прочее ') + m(k.other));
     const share = Number(k.share) || 0, sent = Number(k.sent) || 0, d = Math.round((share - sent) * 100) / 100;
-    let t = (car ? car + ' (#' + j.num + '): ' : '#' + j.num + ': ') + parts.join(' − ') + ' = ' + m(k.net) + ' чистыми, ' + (C.keyhubPct(j) === 50 ? 'половина ' : C.keyhubPct(j) + '% ') + (k.est ? '≈' : '') + m(share) + '.';
+    let t = (car ? car + ' (#' + j.num + '): ' : '#' + j.num + ': ') + parts.join(' − ') + ' = ' + m(k.net) + (Number(k.scheme) === 2 ? ', ' : ' чистыми, ') + (C.keyhubPct(j) === 50 ? 'половина ' : C.keyhubPct(j) + '% ') + (k.est ? '≈' : '') + m(share) + (Number(k.scheme) === 2 ? ' (мили и комиссию не считаем)' : '') + '.';
     if (sent) t += ' Отправил ' + m(sent) + (Math.abs(d) >= 0.01 ? (d > 0 ? ', ещё должен ' + m(d) : ', переплатил ' + m(-d)) : ', всё сходится') + '.';
     return t;
   };
