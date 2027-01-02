@@ -110,8 +110,20 @@
   };
   /** Money screen numbers without colleague shares (bot v416 `shares`): income − shares, expenses − shares; profit unchanged. Pure. */
   C.moneyShown = function (m) {
-    const sh = Math.max(0, Number(m && m.shares) || 0), r = function (n) { return Math.round(n * 100) / 100; };
-    return { income: r((Number(m && m.income) || 0) - sh), expenses: r(Math.max(0, (Number(m && m.expenses) || 0) - sh)), shares: sh };
+    const sh = Math.max(0, Number(m && m.shares) || 0), ow = Math.max(0, Number(m && m.sharesOwed) || 0), r = function (n) { return Math.round(n * 100) / 100; };
+    // ow: доля Keyhub посчитана, но ещё не отправлена (бот v431): её нет в расходах, поэтому минус и из Earned, и из прибыли
+    return { income: r((Number(m && m.income) || 0) - sh - ow), expenses: r(Math.max(0, (Number(m && m.expenses) || 0) - sh)), shares: sh, owed: ow, profit: r((Number(m && m.profit) || 0) - ow) };
+  };
+  /** Под Earned: «$308.62 to colleagues (≈$208.62 not sent yet)». Pure. */
+  C.colleagueNote = function (m) {
+    const sh = Math.max(0, Number(m && m.shares) || 0), ow = Math.max(0, Number(m && m.sharesOwed) || 0);
+    if (!(sh + ow > 0)) return '';
+    return C.fmtMoney(Math.round((sh + ow) * 100) / 100) + ' to colleagues' + (ow > 0 ? ' (≈' + C.fmtMoney(ow) + ' not sent yet)' : '');
+  };
+  /** Строка доли в окне Income: отправлено / ещё не отправлено. Pure. */
+  C.incomeShareLabel = function (x) {
+    const sh = Number(x && x.share) || 0, ow = Number(x && x.owed) || 0; if (!(sh > 0)) return '';
+    return 'Colleague share −' + (x.est ? '≈' : '') + C.fmtMoney(sh) + (ow > 0 ? ' · ' + (Math.abs(ow - sh) < 0.005 ? '' : C.fmtMoney(ow) + ' ') + 'not sent yet' : '');
   };
   /** Total kept after colleague shares, or null when no line has a share. Pure. */
   C.incomeNet = function (list, total) {

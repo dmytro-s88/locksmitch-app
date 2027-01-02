@@ -321,8 +321,8 @@ test('incomeList: split payments joined, colleague share gives net (bot v415)', 
 });
 
 test('moneyShown: colleague shares out of income and expenses (bot v416)', () => {
-  assert.deepEqual(C.moneyShown({ income: 1095, expenses: 556.56, shares: 100 }), { income: 995, expenses: 456.56, shares: 100 });
-  assert.deepEqual(C.moneyShown({ income: 50, expenses: 5 }), { income: 50, expenses: 5, shares: 0 });
+  assert.deepEqual(C.moneyShown({ income: 1095, expenses: 556.56, shares: 100, profit: 538.44 }), { income: 995, expenses: 456.56, shares: 100, owed: 0, profit: 538.44 });
+  assert.deepEqual(C.moneyShown({ income: 50, expenses: 5, profit: 45 }), { income: 50, expenses: 5, shares: 0, owed: 0, profit: 45 });
 });
 test('Keyhub share line on a job card (v0.54, 2026-12-31)', () => {
   const kh = { paid: 300, keys: 40, fees: 8.1, other: 20, miles: 40, rate: 0.725, mileCost: 29, net: 202.9, share: 101.45, sent: 100, est: false };
@@ -361,4 +361,15 @@ test('Keyhub percent per job (v0.58, 2027-01-01)', () => {
   assert.equal(C.keyhubMsg({ num: 353, title: '2018 BMW 330i · All keys lost', keyhub: kh }), '2018 BMW 330i (#353): $500.00 = $500.00 чистыми, 40% $200.00.');
   assert.equal(C.keyhubPct({ keyhub: kh }), 40); assert.equal(C.keyhubPct({ keyhub: { share: 1 } }), 50); assert.equal(C.keyhubPct(null), 50);
   assert.equal(C.pctInput('40'), 40); assert.equal(C.pctInput(' 33.5 '), 33.5); assert.equal(C.pctInput('0'), null); assert.equal(C.pctInput('101'), null); assert.equal(C.pctInput('abc'), null);
+});
+
+test('Keyhub share owed but not sent: out of Earned and Profit (v0.59, 2027-01-01)', () => {
+  assert.deepEqual(C.moneyShown({ income: 1190, expenses: 111.35, profit: 1078.65, shares: 0, sharesOwed: 208.62 }), { income: 981.38, expenses: 111.35, shares: 0, owed: 208.62, profit: 870.03 });
+  assert.equal(C.colleagueNote({ shares: 100, sharesOwed: 208.62 }), '$308.62 to colleagues (≈$208.62 not sent yet)');
+  assert.equal(C.colleagueNote({ shares: 100 }), '$100.00 to colleagues');
+  assert.equal(C.colleagueNote({}), '');
+  assert.equal(C.incomeShareLabel({ share: 208.62, owed: 208.62, est: true }), 'Colleague share −≈$208.62 · not sent yet');
+  assert.equal(C.incomeShareLabel({ share: 114.8, owed: 14.8 }), 'Colleague share −$114.80 · $14.80 not sent yet');
+  assert.equal(C.incomeShareLabel({ share: 100 }), 'Colleague share −$100.00');
+  assert.equal(C.incomeShareLabel({}), '');
 });

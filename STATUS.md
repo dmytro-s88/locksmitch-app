@@ -3,7 +3,7 @@
 Приложение на телефон для LocksMitch: app.locksmitch.com. Статика на GitHub Pages (репозиторий dmytro-s88/locksmitch-app), данные из бота (`LocksMitch-bot/src/App.gs`). Спек и план в `LocksMitch-bot/docs/superpowers/`.
 
 ## Состояние
-- Версия: v0.58, 2027-01-01 (lm-app-v61): процент доли Keyhub на каждую работу: в Money → Jobs рядом с «Copy for Sasha» кнопка «50% ✎», ввод 1–100, бот v430 keyhubPct; при проценте не 50 строка «Keyhub share 40% $X», в тексте Саше «40%» вместо «половина».
+- Версия: v0.59, 2027-01-01 (lm-app-v62): Money: доля Keyhub, посчитанная, но ещё не отправленная (бот v431 sharesOwed), вычитается из Earned/Income и Profit; под Earned «$X to colleagues (≈$Y not sent yet)»; в окне Income у работы «Colleague share −≈$X · not sent yet» и чистая зелёным. v0.58: кнопка процента доли «50% ✎».
 - Деплой: `git push` в main → GitHub Pages. После правок css/js поднять `?v=` в index.html и `CACHE` в sw.js.
 - Тесты: `node --test core.test.js`.
 
@@ -11,6 +11,7 @@
 
 | Версия | Дата | Что изменилось |
 |---|---|---|
+| v0.59 | 2027-01-01 | Дима (скрин Income · Today, BMW $520): «нет тут расчёта для коллеги». `C.moneyShown` вычитает sharesOwed из income и profit (expenses без изменений), `C.colleagueNote`, `C.incomeShareLabel`. Тесты 79/79, кэш lm-app-v62. |
 | v0.58 | 2027-01-01 | Дима: «чтобы можно было делать adjust процента: по умолчанию 50, для европейских машин меняем». Money → Jobs: кнопка «N% ✎» у доли Keyhub → prompt → `keyhubPct` (бот v430) → Money перезагружается. `C.keyhubPct`, `C.pctInput`; строка доли и текст Саше показывают процент, если он не 50. Тесты 78/78, кэш lm-app-v61. |
 | v0.57 | 2026-12-31 | Дима: «когда нажимаешь на expenses, чтобы тоже показывало, куда было потрачено за выбранный период, точно так же, как с доходами». Money: тап по плитке Expenses → окно снизу (Day/Week/Month/Range): «1. ToyRollCode $20.00», под строкой «Доступы · rolling code · лид #333», в Week/Month/Range дата; Total = плитка (без долей коллегам); ниже «By category» (если категорий больше одной). C.expenseList, C.expenseCats (+2 теста, 77/77); старый ответ бота без expenseItems: из recent. Превью на телефонном размере с подменённым ответом бота проверено. app.css ?v=57, core/app ?v=57, CACHE lm-app-v60. Пара: бот v423. |
 | v0.56 | 2026-12-31 | Дима: «кнопку, чтобы нажал и сразу скопировалось сообщение для Саши, сколько я ему должен, сам расчёт». Money → Jobs: в строке 🤝 Keyhub share кнопка «⧉ Copy for Sasha» → в буфер: «2020 Honda Accord (#342): $350.00 − ключ $20.00 − 64 миль $48.64 (по $0.76) = $281.36 чистыми, половина $140.68.» (+ комиссия/прочее, если есть; если уже отправлял: «Отправил $X, ещё должен $Y / всё сходится»). Тап по кнопке не открывает правку ключа. C.keyhubMsg, тест 75/75, превью с подменённым ответом бота проверено (тост «Copied for Sasha: $140.68»). core/app ?v=56, CACHE lm-app-v59. |
