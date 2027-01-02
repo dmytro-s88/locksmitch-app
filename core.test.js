@@ -353,3 +353,12 @@ test('Copy for Sasha: Keyhub share message (v0.56, 2026-12-31)', () => {
   assert.equal(C.keyhubMsg(Object.assign({}, j, { keyhub: Object.assign({}, j.keyhub, { sent: 140.68 }) })).endsWith('Отправил $140.68, всё сходится.'), true);
   assert.equal(C.keyhubMsg({ num: 1 }), '');
 });
+
+test('Keyhub percent per job (v0.58, 2027-01-01)', () => {
+  const kh = { pct: 40, paid: 500, keys: 0, fees: 0, other: 0, miles: 0, rate: 0.765, mileCost: 0, net: 500, share: 200, sent: 0, est: false };
+  assert.equal(C.jobKeyhubLine({ keyhub: kh }), 'Keyhub share 40% $200.00 · net $500.00 (0 mi × $0.765 = $0.00)');
+  assert.equal(C.jobKeyhubLine({ keyhub: Object.assign({}, kh, { pct: 50, share: 250 }) }), 'Keyhub share $250.00 · net $500.00 (0 mi × $0.765 = $0.00)');
+  assert.equal(C.keyhubMsg({ num: 353, title: '2018 BMW 330i · All keys lost', keyhub: kh }), '2018 BMW 330i (#353): $500.00 = $500.00 чистыми, 40% $200.00.');
+  assert.equal(C.keyhubPct({ keyhub: kh }), 40); assert.equal(C.keyhubPct({ keyhub: { share: 1 } }), 50); assert.equal(C.keyhubPct(null), 50);
+  assert.equal(C.pctInput('40'), 40); assert.equal(C.pctInput(' 33.5 '), 33.5); assert.equal(C.pctInput('0'), null); assert.equal(C.pctInput('101'), null); assert.equal(C.pctInput('abc'), null);
+});

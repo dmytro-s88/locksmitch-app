@@ -230,9 +230,14 @@
   C.jobKeyhubLine = function (j) {
     const k = j && j.keyhub; if (!k) return '';
     const share = Number(k.share) || 0, sent = Number(k.sent) || 0, d = Math.round((sent - share) * 100) / 100;
-    return 'Keyhub share ' + (k.est ? '≈' : '') + C.fmtMoney(share) + ' · net ' + C.fmtMoney(k.net) + ' (' + (Number(k.miles) || 0) + ' mi × $' + (Number(k.rate) || 0) + ' = ' + C.fmtMoney(k.mileCost) + ')' +
+    const pc = C.keyhubPct(j);
+    return 'Keyhub share ' + (pc !== 50 ? pc + '% ' : '') + (k.est ? '≈' : '') + C.fmtMoney(share) + ' · net ' + C.fmtMoney(k.net) + ' (' + (Number(k.miles) || 0) + ' mi × $' + (Number(k.rate) || 0) + ' = ' + C.fmtMoney(k.mileCost) + ')' +
       (sent ? ' · sent ' + C.fmtMoney(sent) + (Math.abs(d) >= 0.01 ? ' (' + (d > 0 ? '+' : '−') + C.fmtMoney(Math.abs(d)) + ')' : '') : '');
   };
+  // Процент доли Keyhub на работу (бот v430, Дима 2027-01-01: «по умолчанию 50, для европейских машин меняем»)
+  C.keyhubPct = function (j) { const v = Number(j && j.keyhub && j.keyhub.pct); return v > 0 && v <= 100 ? v : 50; };
+  /** Ввод процента: число 0 < p ≤ 100, иначе null. Pure. */
+  C.pctInput = function (s) { const t = String(s == null ? '' : s).trim(); if (!/^\d+(\.\d+)?$/.test(t)) return null; const v = Number(t); return v > 0 && v <= 100 ? v : null; };
   // Текст Саше с расчётом доли (Дима 2026-12-31: «кнопку, чтобы сразу скопировалось сообщение для Саши»), по-русски, как Дима писал сам
   C.keyhubMsg = function (j) {
     const k = j && j.keyhub; if (!k) return '';
@@ -243,7 +248,7 @@
     if (Number(k.miles)) parts.push((Number(k.miles) || 0) + ' миль ' + m(k.mileCost) + ' (по $' + (Number(k.rate) || 0) + ')');
     if (Number(k.other)) parts.push('прочее ' + m(k.other));
     const share = Number(k.share) || 0, sent = Number(k.sent) || 0, d = Math.round((share - sent) * 100) / 100;
-    let t = (car ? car + ' (#' + j.num + '): ' : '#' + j.num + ': ') + parts.join(' − ') + ' = ' + m(k.net) + ' чистыми, половина ' + (k.est ? '≈' : '') + m(share) + '.';
+    let t = (car ? car + ' (#' + j.num + '): ' : '#' + j.num + ': ') + parts.join(' − ') + ' = ' + m(k.net) + ' чистыми, ' + (C.keyhubPct(j) === 50 ? 'половина ' : C.keyhubPct(j) + '% ') + (k.est ? '≈' : '') + m(share) + '.';
     if (sent) t += ' Отправил ' + m(sent) + (Math.abs(d) >= 0.01 ? (d > 0 ? ', ещё должен ' + m(d) : ', переплатил ' + m(-d)) : ', всё сходится') + '.';
     return t;
   };
